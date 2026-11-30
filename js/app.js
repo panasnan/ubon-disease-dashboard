@@ -23,7 +23,7 @@ const ICON = { pin: 'M12 21s-7-6.3-7-11a7 7 0 1 1 14 0c0 4.7-7 11-7 11zM12 12.5a
 const ico = (n, s = 20) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 
 const PAGES = [
-  ['my', 'อำเภอของฉัน', 'pin'], ['overview', 'ภาพรวม 10 โรค', 'home'], ['district', 'รายอำเภอ / แผนที่', 'map'], ['trend', 'รายสัปดาห์รายอำเภอ', 'trend'],
+  ['overview', 'ภาพรวม 10 โรค', 'home'], ['district', 'รายอำเภอ / แผนที่', 'map'], ['trend', 'รายสัปดาห์รายอำเภอ', 'trend'],
   ['cluster', 'กลุ่มก้อน', 'cluster'], ['units', 'คุณภาพรายงาน DDS', 'unit'], ['quality', 'คุณภาพข้อมูล', 'quality'],
   ['measures', 'มาตรการเฝ้าระวัง', 'shield'], ['contact', 'ติดต่อ & แก้ปัญหา', 'phone'], ['info', 'สร้างภาพ Info', 'image']
 ];
@@ -203,7 +203,7 @@ function pageOverview() {
     <div class="kpi"><div class="k-t">โรคที่ต้องติดตาม/รุนแรง</div><div class="k-v ${redN ? 'red' : 'green'}">${redN}</div><div class="k-s">${k.filter(r => r.level === 'red' || r.level === 'orange').map(r => r.name).join(' • ') || 'ไม่มี'} (${DB.config.alert.window_weeks} สัปดาห์ล่าสุด เทียบมัธยฐาน 5 ปี)</div></div>
   </section>
 `;
-  return header(m) + levelRow(m) + (dsel ? diseaseBlock(m, dsel, di, PV) : "") + `
+  return header(m) + (m.dc !== 'ALL' && !dsel ? myHtml(m.dc, true) : levelRow(m)) + (dsel ? diseaseBlock(m, dsel, di, PV) : "") + `
   <section class="ovmain">
     <div class="card"><div class="card-h"><h2>สถานการณ์ 10 โรค</h2>${srcBadge}</div>
       <div class="tbl-wrap"><table class="tbl ctbl"><thead><tr><th>โรค</th><th class="r">ผู้ป่วยปีนี้</th><th class="r">เสียชีวิต</th><th class="r">สัปดาห์นี้</th><th>12 สัปดาห์ล่าสุด</th><th>สถานะ</th></tr></thead><tbody>
@@ -470,14 +470,11 @@ function tamList(dc, d) {
   if (!T.length) return '<div class="my-tam muted">ยังไม่มีข้อมูลรายตำบล</div>';
   return `<div class="my-tam"><div class="muted">ตำบลที่พบผู้ป่วย (สะสมปี ${S.y} จาก DDS)</div>${T.map(x => `<span class="tchip">${esc(x.subdistrict_code.endsWith('00') ? 'ไม่ระบุตำบล' : 'ต.' + (DB.tambonName?.[x.subdistrict_code] || 'รหัส ' + x.subdistrict_code.slice(-2)))} <b>${x.cases === '<3' ? '<3' : fmt(+x.cases)}</b></span>`).join('')}</div>`;
 }
-function pageMy() {
+function myData(code) {
   const m = model('ALL');
-  if (!m.has || !m.hasDds) return emptyNote();
+  if (!m.has || !m.hasDds) return null;
   const wL = epiWeek(m.alertT, S.y - 543), w0 = Math.max(1, wL.week - 3), asOf = thDate(m.cut, false);
-  if (S.dc === 'ALL') return `<section class="my">
-    <div class="my-head"><div class="my-eyebrow">แดชบอร์ดเฝ้าระวัง 10 โรค • สสจ.อุบลราชธานี</div><h1>เลือกอำเภอของคุณ</h1><p>กดครั้งเดียว แล้วกด "คัดลอกลิงก์" เก็บไว้ ครั้งต่อไปเปิดลิงก์นั้นจะเข้าอำเภอคุณทันที</p></div>
-    <div class="my-pick">${[...DB.districts].sort((a, b) => a.name.localeCompare(b.name, 'th')).map(d => `<a href="#" class="pick-dc" data-dc="${d.code}">${esc(d.name)}</a>`).join('')}</div></section>`;
-  const x = DB.districts.find(o => o.code === S.dc), Wn = 4, end = m.alertT, N = 8;
+  const x = DB.districts.find(o => o.code === code), Wn = 4, end = m.alertT, N = 8;
   const sumW = (id, dc, from) => { let c = 0; for (let i = 0; i < Wn; i++) c += cell(DB, from - i * 7 * DAY, id, dc).c; return c; };
   const rows = DB.config.diseases.map(z => {
     const rec = sumW(z.id, x.code, end), prev = sumW(z.id, x.code, end - Wn * 7 * DAY), p = sumW(z.id, 'ALL', end);
@@ -493,11 +490,16 @@ function pageMy() {
   const cl = detectClusters(DB, m.alertT).filter(c => c.dc === x.code);
   const F = (DB.facilities || []).filter(f => f.district_code === x.code), FS = F.map(f => ({ f, s: facState(f) })), todo = FS.filter(o => !o.s.ok).sort((a, b) => (a.s.lv === 'red' ? 0 : 1) - (b.s.lv === 'red' ? 0 : 1)), miss = F.filter(f => !+f.reported), late = todo.length - miss.length, per = F[0]?.period_label || '';
   const head = nRed ? `<b>${nRed} โรค</b> สูงกว่าปกติ ควรติดตาม` : nY ? `<b>${nY} โรค</b> ต้องเฝ้าระวัง` : 'สถานการณ์โดยรวมปกติ';
-  return `<section class="my">
-  <div class="my-head ${nRed ? 'red' : nY ? 'yellow' : 'green'}"><div class="my-eyebrow">อำเภอของฉัน • สัปดาห์ที่ ${w0}–${wL.week} (ถึง ${thDate(wL.to)})</div>
-    <h1>อำเภอ${esc(x.name)}</h1><p class="my-sum">${head}${cl.length ? ` • พบกลุ่มก้อน <b>${cl.length}</b> พื้นที่` : ''}${todo.length ? ` • หน่วยบริการต้องติดตาม <b>${todo.length}</b> แห่ง` : ''}</p>
+  return { m, x, wL, w0, asOf, rows, show, quiet, main, others, nRed, nY, cl, F, todo, miss, late, per, head };
+}
+function myHtml(code, embed) {
+  const D = myData(code); if (!D) return '';
+  const { m, x, wL, w0, asOf, rows, show, quiet, main, others, nRed, nY, cl, F, todo, miss, late, per, head } = D;
+  return `<section class="my${embed ? ' embed' : ''}">
+  <div class="my-head ${nRed ? 'red' : nY ? 'yellow' : 'green'}"><div class="my-eyebrow">${embed ? 'สรุปรายอำเภอ' : 'อำเภอของฉัน'} • สัปดาห์ที่ ${w0}–${wL.week} (ถึง ${thDate(wL.to)})</div>
+    <h1>${embed ? 'สรุปสัปดาห์นี้: ' : ''}อำเภอ${esc(x.name)}</h1><p class="my-sum">${head}${cl.length ? ` • พบกลุ่มก้อน <b>${cl.length}</b> พื้นที่` : ''}${todo.length ? ` • หน่วยบริการต้องติดตาม <b>${todo.length}</b> แห่ง` : ''}</p>
     <p class="my-purpose">ใช้ดูสถานการณ์รายสัปดาห์ (อัปเดตทุกวันจันทร์) — หากพบผู้ป่วยผิดปกติวันนี้ ให้แจ้ง สสอ./สสจ. ทันที ไม่ต้องรอแดชบอร์ด</p>
-    <div class="my-act"><button class="btn sm" id="copylink">${ico('link', 15)} คัดลอกลิงก์อำเภอนี้</button><a href="#" class="btn ghost sm" data-page="info" data-itpl="situation">${ico('image', 15)} สร้างภาพ Info อำเภอนี้</a><a href="#" class="btn ghost sm pick-dc" data-dc="ALL">เปลี่ยนอำเภอ</a></div></div>
+    <div class="my-act"><button class="btn sm" id="copylink">${ico('link', 15)} คัดลอกลิงก์อำเภอนี้</button><a href="#" class="btn ghost sm" data-page="info" data-itpl="mysum">${ico('image', 15)} สร้างภาพ Info อำเภอนี้</a></div></div>
 
   <div class="my-card"><h2>① โรคที่ต้องระวังสัปดาห์นี้</h2><p class="my-note">ผู้ป่วย 4 สัปดาห์ล่าสุดในอำเภอ • แท่ง = 8 สัปดาห์ (ขวาสุด = ล่าสุด) • กดที่โรคเพื่อดูรายตำบล</p>
     ${main.map(r => `<details class="my-dz"><summary><div class="my-row ${r.lv}"><span class="dot"></span><div class="my-main"><div class="my-t"><b>${esc(r.z.name)}</b><span class="my-st">${r.tx}</span></div><div class="my-why">${fmt(r.rec)} ราย${r.why ? ' • ' + r.why : ''} <span class="my-more">ดูตำบล ▾</span></div></div>${weekBars(r.ser, null, r.lv === 'red' ? '#D93025' : r.lv === 'yellow' ? '#D9A21B' : '#4F86DB')}</div></summary>${tamList(x.code, r.z.id)}</details>`).join('') || '<div class="my-ok">✓ ไม่มีโรคที่ต้องเฝ้าระวังเป็นพิเศษ</div>'}
@@ -508,7 +510,7 @@ function pageMy() {
     ${cl.length ? cl.map(c => `<div class="my-row red"><span class="dot"></span><div class="my-main"><div class="my-t"><b>${esc(dName(c.d))}</b><span class="my-st">${c.cases} ราย</span></div><div class="my-why">${c.sd.startsWith('ไม่ระบุ') ? 'ตำบลเดียวกัน (ผู้ป่วยน้อย ไม่แสดงตำบล — ดูรายชื่อใน DDS)' : esc(c.sd)} • ${thDate(c.first)}–${thDate(c.last + 6 * DAY)}</div></div></div>`).join('') + '<p class="my-note">ควรสอบสวนเบื้องต้นและแจ้ง สสจ. ภายใน 24–48 ชม.</p>' : '<div class="my-ok">✓ ไม่พบกลุ่มก้อน</div>'}</div>
 
   <div class="my-card"><h2>③ หน่วยบริการที่ต้องติดตาม</h2><p class="my-note">${F.length ? `${todo.length ? `ต้องติดตาม ${todo.length} แห่ง (ยังไม่ส่ง ${miss.length} • ส่งช้า ${late})` : 'ทำแล้วครบทุกแห่ง'} • ทั้งหมด ${F.length} แห่ง • ${esc(per)}` : 'ยังไม่มีข้อมูลรายหน่วยบริการ'}</p>
-    ${F.length ? (todo.length ? `<ul class="ulist">${todo.map(o => `<li class="lv-${o.s.lv}"><span>${esc(shortUnit(o.f.unit_name))}</span><span class="pchip ${o.s.lv}">${esc(o.s.t)}</span></li>`).join('')}</ul>` : '<div class="my-ok">✓ ทำแล้วครบทุกแห่ง</div>') + `<a href="#" class="my-link" data-page="units">ดูรายชื่อทั้ง ${F.length} แห่ง →</a>` : ''}</div>
+    ${F.length ? (todo.length ? `<ul class="ulist">${todo.slice(0, embed ? 8 : 999).map(o => `<li class="lv-${o.s.lv}"><span>${esc(shortUnit(o.f.unit_name))}</span><span class="pchip ${o.s.lv}">${esc(o.s.t)}</span></li>`).join('')}</ul>${embed && todo.length > 8 ? `<p class="my-note">และอีก ${todo.length - 8} แห่ง</p>` : ''}` : '<div class="my-ok">✓ ทำแล้วครบทุกแห่ง</div>') + `<a href="#" class="my-link" data-page="units">ดูรายชื่อทั้ง ${F.length} แห่ง →</a>` : ''}</div>
 
   <p class="my-foot">ข้อมูลจาก DDS (รง.506) ตามวันเริ่มป่วย ถึงสัปดาห์ที่ ${wL.week} • อัปเดตทุกวันจันทร์ (ข้อมูล ณ ${asOf}) • ตัวเลขอาจน้อยกว่าในระบบ DDS เล็กน้อยเพราะรายงานที่ส่งหลังวันตัดข้อมูลจะเข้ามาในรอบถัดไป • "สูงกว่าปกติ" ใช้เมื่อมีผู้ป่วยอย่างน้อย ${MY_MIN} ราย<br><a href="#" data-page="district">ดูแผนที่และรายละเอียดเพิ่มเติม →</a></p>
   </section>`;
@@ -868,13 +870,13 @@ function infoModel(dc, d = S.d) {
     prev: pv, prevChange: pv && pv.samePeriod ? pctChange(m.tot.c, pv.rows.reduce((a, r) => a + (r?.cases || 0), 0)) : null, curLabel: `พ.ศ. ${S.y} (${thDate(m.from)} – ${thDate(m.asOfEnd)})`,
     office: DB.config.office, area: distName(dc), period: periodLabel(m), weekText: m.has ? `สัปดาห์ระบาดวิทยาที่ ${m.week.week}` : '',
     cases: m.tot.c, deaths: m.tot.x, change: m.change ?? (pv && pv.samePeriod ? pctChange(m.tot.c, pv.rows.reduce((a, r) => a + (r?.cases || 0), 0)) : null), weekDelta: m.weekDelta, changeNote: 'ไม่มีข้อมูลปีก่อน', demo: S.demo,
-    rows: m.per.map(r => ({ name: r.name, cases: r.cases, deaths: r.deaths, rate: r.rate, cfr: r.cfr, level: capLv(r) })),
+    rows: m.per.map(r => ({ name: r.name, cases: r.cases, deaths: r.deaths, rate: r.rate, cfr: r.cfr, level: dc !== 'ALL' ? dzLv(m, dc, r.id) : capLv(r) })),
     summary: r ? (dc !== 'ALL' ? tambonLines(dc, r.id) : []) : measureLines(m, null), boxTitle: r ? (dc !== 'ALL' ? `ตำบลที่พบผู้ป่วย${r.name} (สะสม พ.ศ. ${S.y})` : '') : 'มาตรการเฝ้าระวังสัปดาห์นี้', source: DB.config.source_text + (m.source === 'summary' ? ' • รายงานประจำสัปดาห์ สสจ.อุบลราชธานี' : ''), asOfText: m.has ? `ข้อมูล ณ ${thDate(m.cut, false)}${m.partialWeek ? ` (รวมวันในสัปดาห์ที่ ${m.partialWeek.week} ที่ยังไม่ครบ)` : ''}` : '', url: DB.config.dashboard_url, has: m.has
   };
 }
 
 function pageInfo() {
-  const needD = ['levels', 'district', 'weekly', 'situation'].includes(S.tpl), needDc = S.tpl === 'situation' || S.tpl === 'dds';
+  const needD = ['levels', 'district', 'weekly', 'situation'].includes(S.tpl), needDc = ['situation', 'dds', 'mysum'].includes(S.tpl);
   return `<header class="hero"><div><div class="eyebrow">${esc(DB.config.office)}</div><h1>สร้างภาพ Info</h1><div class="sub">เลือกรูปแบบ → ตั้งค่า → คัดลอกไปวางใน PowerPoint / LINE ได้ทันที</div></div></header>
   <div class="card info-bar">
     <div class="tpls">${Object.entries(TEMPLATES).map(([k, v]) => `<button class="tpl ${S.tpl === k ? 'on' : ''}" data-tpl="${k}">${esc(v)}</button>`).join('')}</div>
@@ -897,6 +899,9 @@ function info2Model() {
   if (L) { const ids = d === 'ALL' ? DB.config.diseases.map(z => z.id) : [d], R = L.rows.filter(r => ids.includes(r.id)); const agg = k => R.reduce((a, r) => ({ cum: a.cum + r[k].cum, rec: a.rec + r[k].rec, med: a.med + r[k].med }), { cum: 0, rec: 0, med: 0 });
     base.levels = { ...L, tot: { country: agg('country'), region: agg('region'), province: { ...agg('province'), cum: m.per.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.cases, 0) } },
       local: L.rows.filter(r => r.province.med >= 3 && r.country.med >= 3 && r.province.rec / r.province.med > 1 && r.province.rec / r.province.med > 1.2 * r.country.rec / r.country.med).map(r => `${r.name}: อุบลฯ ${fmt(r.province.rec / r.province.med, 1)} เท่า ประเทศ ${fmt(r.country.rec / r.country.med, 1)} เท่า`) }; }
+  if (S.dc !== 'ALL') { const D = myData(S.dc); if (D) base.my = { name: D.x.name, wL: D.wL.week, w0: D.w0, head: D.nRed ? `${D.nRed} โรค สูงกว่าปกติ ควรติดตาม` : D.nY ? `${D.nY} โรค ต้องเฝ้าระวัง` : 'สถานการณ์โดยรวมปกติ', lv: D.nRed ? 'red' : D.nY ? 'yellow' : 'green',
+    main: D.main.map(r => ({ name: r.z.name, tx: r.tx, lv: r.lv, rec: r.rec, why: r.why, ser: r.ser })), others: D.others.map(r => `${r.z.name} ${fmt(r.rec)}`), cl: D.cl.map(c => ({ d: dName(c.d), sd: c.sd, n: c.cases })),
+    todo: D.todo.map(o => ({ name: shortUnit(o.f.unit_name), t: o.s.t, lv: o.s.lv })), nF: D.F.length, miss: D.miss.length, late: D.late }; }
   if (m.hasDds) {
     const G = districtSignals(m, d), wL = epiWeek(m.alertT, S.y - 543).week;
     base.dist = { name: dn, wL, w0: Math.max(1, wL - G.Wn + 1), Wn: G.Wn, provRec: G.provRec, provRate: G.provRate, rows: G.rows.map(r => ({ code: r.x.code, name: r.x.name, rec: r.rec, rt: r.rt || 0, st: dStatus(r) })) };
@@ -985,7 +990,7 @@ function openGroup(t) {
 function closeModal() { $('#modal').hidden = true; }
 
 // ---------- render & events ----------
-const RENDER = { my: pageMy, overview: pageOverview, district: pageDistrict, trend: pageTrend, cluster: pageCluster, units: pageUnits, quality: pageQuality, measures: pageMeasures, contact: pageContact, info: pageInfo };
+const RENDER = { overview: pageOverview, district: pageDistrict, trend: pageTrend, cluster: pageCluster, units: pageUnits, quality: pageQuality, measures: pageMeasures, contact: pageContact, info: pageInfo };
 
 function applyData() {
   DB.rows = S.demo ? (DB._demo || (DB._demo = makeDemo(DB))) : REAL_ROWS; DB._demoRows = S.demo;
@@ -1013,8 +1018,8 @@ async function drawInfo() {
   await drawInfographic(cv, infoModel(S.dc), S.size, THEMES[S.theme]);
 }
 function downloadCanvas(cv, name) { return new Promise(res => cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); res(); }, 300); }, 'image/png')); }
-const TPLN = { levels: 'เทียบ3ระดับ', district: 'รายอำเภอ', weekly: 'แนวโน้ม25อำเภอ', dds: 'คุณภาพDDS' };
-const fileName = dc => (S.tpl !== 'situation' ? TPLN[S.tpl] + '_' : '') + `${S.d === 'ALL' ? '10โรค' : dName(S.d).replace(/[\\/:*?"<>|\s]+/g, '')}_${dc === 'ALL' ? 'จังหวัด' : DB.districts.find(d => d.code === dc)?.name}_${S.yt === 'fiscal' ? 'ปีงบ' : 'ปี'}${S.y}_${model(dc).has ? 'W' + model(dc).week.week : ''}${S.demo ? '_จำลอง' : ''}.png`;
+const TPLN = { mysum: 'สรุปอำเภอ', levels: 'เทียบ3ระดับ', district: 'รายอำเภอ', weekly: 'แนวโน้ม25อำเภอ', dds: 'คุณภาพDDS' };
+const fileName = dc => (S.tpl !== 'situation' ? TPLN[S.tpl] + '_' : '') + `${S.tpl === 'mysum' ? 'สัปดาห์นี้' : S.d === 'ALL' ? '10โรค' : dName(S.d).replace(/[\\/:*?"<>|\s]+/g, '')}_${dc === 'ALL' ? 'จังหวัด' : DB.districts.find(d => d.code === dc)?.name}_${S.yt === 'fiscal' ? 'ปีงบ' : 'ปี'}${S.y}_${model(dc).has ? 'W' + model(dc).week.week : ''}${S.demo ? '_จำลอง' : ''}.png`;
 
 function bind() {
   document.addEventListener('input', e => { if (e.target.id === 'q') showResults(); });
@@ -1036,7 +1041,7 @@ function bind() {
     if (!t) return;
     if (t.id === 'menuBtn') { document.body.classList.toggle('nav-open'); return; }
     e.preventDefault();
-    if (t.dataset.page) { if (t.dataset.itpl) { S.tpl = t.dataset.itpl; S.d = 'ALL'; } S.page = t.dataset.page; return render(); }
+    if (t.dataset.page) { if (t.dataset.itpl) { S.tpl = t.dataset.itpl; S.d = 'ALL'; if (S.tpl === 'mysum') S.size = 'social'; } S.page = t.dataset.page; return render(); }
     if (t.dataset.yt) { if (S.yt !== t.dataset.yt) { S.yt = t.dataset.yt; S.wk = ''; S.y = S.yt === 'fiscal' ? currentFiscalBE(Date.now()) : new Date().getFullYear() + 543; } return render(); }
     if (t.classList.contains('pick-d2')) { S.d = t.dataset.d; render({ keep: true }); return; }
     if (t.classList.contains('pick-d')) { S.d = S.d === t.dataset.d ? 'ALL' : t.dataset.d; render({ keep: true }); document.querySelector('.dz-head, .kpis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -1054,6 +1059,7 @@ function bind() {
     if (t.id === 'dl') return downloadCanvas($('#cv'), fileName(S.dc));
     if (t.id === 'dlall') {
       const msg = $('#dlmsg'); const cv = document.createElement('canvas'); const list = ['ALL', ...DB.districts.map(d => d.code)];
+      if (S.tpl !== 'situation') { const keep = S.dc, L2 = S.tpl === 'mysum' ? list.slice(1) : list; for (let i = 0; i < L2.length; i++) { msg.textContent = `กำลังสร้าง ${i + 1}/${L2.length} …`; S.dc = L2[i]; await drawTemplate(cv, info2Model(), S.tpl, SIZES[S.size]); await downloadCanvas(cv, fileName(L2[i])); } S.dc = keep; msg.textContent = `ดาวน์โหลดครบ ${L2.length} ภาพ ✓ (ถ้าเบราว์เซอร์ถาม ให้กด "อนุญาตให้ดาวน์โหลดหลายไฟล์")`; return; }
       for (let i = 0; i < list.length; i++) { msg.textContent = `กำลังสร้าง ${i + 1}/${list.length} …`; await drawInfographic(cv, infoModel(list[i]), S.size, THEMES[S.theme]); await downloadCanvas(cv, fileName(list[i])); }
       msg.textContent = `ดาวน์โหลดครบ ${list.length} ภาพ ✓ (ถ้าเบราว์เซอร์ถาม ให้กด "อนุญาตให้ดาวน์โหลดหลายไฟล์")`;
     }
