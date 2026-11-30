@@ -465,14 +465,19 @@ function myStatus(rec, rr, tr) {
   if (rec >= 5 && ((rr != null && rr >= 1.2) || (tr != null && tr >= 1.3))) return ['yellow', 'เฝ้าระวัง'];
   return ['green', 'ปกติ'];
 }
+function tamSrc() {
+  const R = (DB.tambonRecent || []).filter(x => +x.year_be === S.y);
+  if (R.length) { const a = R[0].week_from, b = R[0].week_to; return { rows: R, label: `4 สัปดาห์ล่าสุด (สัปดาห์ที่ ${a}–${b})`, short: `สัปดาห์ ${a}–${b}` }; }
+  return { rows: (DB.tambonYear || []).filter(x => +x.year_be === S.y), label: `สะสมทั้งปี ${S.y}`, short: `สะสมปี ${S.y}` };
+}
 function tamItems(dc, d) {
-  return (DB.tambonYear || []).filter(x => +x.year_be === S.y && x.district_code === dc && x.disease_id === d).sort((a, b) => (b.cases === '<3' ? 0 : +b.cases) - (a.cases === '<3' ? 0 : +a.cases))
+  return tamSrc().rows.filter(x => x.district_code === dc && x.disease_id === d).sort((a, b) => (b.cases === '<3' ? 0 : +b.cases) - (a.cases === '<3' ? 0 : +a.cases))
     .map(x => ({ n: x.subdistrict_code.endsWith('00') ? 'ไม่ระบุตำบล' : 'ต.' + (DB.tambonName?.[x.subdistrict_code] || 'รหัส ' + x.subdistrict_code.slice(-2)), c: x.cases === '<3' ? '<3' : fmt(+x.cases) }));
 }
 function tamList(dc, d) {
-  const T = (DB.tambonYear || []).filter(x => +x.year_be === S.y && x.district_code === dc && x.disease_id === d).sort((a, b) => (b.cases === '<3' ? 0 : +b.cases) - (a.cases === '<3' ? 0 : +a.cases));
+  const T = tamItems(dc, d);
   if (!T.length) return '<div class="my-tam muted">ยังไม่มีข้อมูลรายตำบล</div>';
-  return `<div class="my-tam"><div class="muted">ตำบลที่พบผู้ป่วย (สะสมปี ${S.y} จาก DDS)</div>${T.map(x => `<span class="tchip">${esc(x.subdistrict_code.endsWith('00') ? 'ไม่ระบุตำบล' : 'ต.' + (DB.tambonName?.[x.subdistrict_code] || 'รหัส ' + x.subdistrict_code.slice(-2)))} <b>${x.cases === '<3' ? '<3' : fmt(+x.cases)}</b></span>`).join('')}</div>`;
+  return `<div class="my-tam"><div class="muted">ตำบลที่พบผู้ป่วย — ${tamSrc().label}</div>${T.map(x => `<span class="tchip">${esc(x.n)} <b>${x.c}</b></span>`).join('')}</div>`;
 }
 function myData(code) {
   const m = model('ALL');
@@ -903,9 +908,10 @@ function info2Model() {
   if (L) { const ids = d === 'ALL' ? DB.config.diseases.map(z => z.id) : [d], R = L.rows.filter(r => ids.includes(r.id)); const agg = k => R.reduce((a, r) => ({ cum: a.cum + r[k].cum, rec: a.rec + r[k].rec, med: a.med + r[k].med }), { cum: 0, rec: 0, med: 0 });
     base.levels = { ...L, tot: { country: agg('country'), region: agg('region'), province: { ...agg('province'), cum: m.per.filter(r => ids.includes(r.id)).reduce((a, r) => a + r.cases, 0) } },
       local: L.rows.filter(r => r.province.med >= 3 && r.country.med >= 3 && r.province.rec / r.province.med > 1 && r.province.rec / r.province.med > 1.2 * r.country.rec / r.country.med).map(r => `${r.name}: อุบลฯ ${fmt(r.province.rec / r.province.med, 1)} เท่า ประเทศ ${fmt(r.country.rec / r.country.med, 1)} เท่า`) }; }
-  if (S.dc !== 'ALL') { const D = myData(S.dc); const SEL = D && S.d !== 'ALL' ? D.rows.filter(r => r.z.id === S.d) : null; const MS = D ? (SEL || D.main) : [], OS = D ? (SEL ? D.show.filter(r => r.z.id !== S.d) : D.others) : []; if (D) base.my = { name: D.x.name, wL: D.wL.week, w0: D.w0, head: D.nRed ? `${D.nRed} โรค สูงกว่าปกติ ควรติดตาม` : D.nY ? `${D.nY} โรค ต้องเฝ้าระวัง` : 'สถานการณ์โดยรวมปกติ', lv: D.nRed ? 'red' : D.nY ? 'yellow' : 'green',
-    main: MS.map(r => ({ name: r.z.name, tx: r.tx, lv: r.lv, rec: r.rec, why: r.why, ser: r.ser })), others: OS.map(r => `${r.z.name} ${fmt(r.rec)}`), dsel: S.d !== 'ALL' ? dName(S.d) : '', year: S.y, tam: MS.slice(0, 2).map(r => ({ name: r.z.name, items: tamItems(S.dc, r.z.id) })).filter(t => t.items.length), cl: D.cl.map(c => ({ d: dName(c.d), sd: c.sd, n: c.cases })),
+  if (S.dc !== 'ALL') { const D = myData(S.dc); const SEL = D && S.d !== 'ALL' ? D.rows.filter(r => r.z.id === S.d) : null; const MS = D ? (SEL || D.main) : [], OS = D ? (SEL ? D.show.filter(r => r.z.id !== S.d) : D.others) : []; if (D) base.my = { name: D.x.name, wL: D.wL.week, w0: D.w0, head: D.nRed ? (D.main.filter(r => r.lv === 'red').every(r => /ลดลง/.test(r.tx)) ? `${D.nRed} โรค สูงกว่าค่าเฉลี่ยจังหวัด แต่กำลังลดลง` : `${D.nRed} โรค สูงกว่าปกติ ควรติดตาม`) : D.nY ? `${D.nY} โรค ต้องเฝ้าระวัง` : 'สถานการณ์โดยรวมปกติ', lv: D.nRed ? (D.main.filter(r => r.lv === 'red').every(r => /ลดลง/.test(r.tx)) ? 'orange' : 'red') : D.nY ? 'yellow' : 'green',
+    main: MS.map(r => ({ name: r.z.name, tx: r.tx, lv: r.lv, rec: r.rec, why: r.why, ser: r.ser })), others: OS.map(r => `${r.z.name} ${fmt(r.rec)}`), dsel: S.d !== 'ALL' ? dName(S.d) : '', year: S.y, tamLabel: tamSrc().label, url: (DB.config.dashboard_url || (location.origin + location.pathname)).replace(/^https?:\/\//, '') + '#page=overview&dc=' + S.dc, sent: D.F.length - D.miss.length, deaths: (DB.districtDeaths || []).filter(x => +x.year_be === S.y && x.district_code === S.dc && +x.deaths > 0).map(x => `${dName(x.disease_id)} ${x.deaths}`), wks: [D.wL.week - 7, D.wL.week], acts: [...MS.filter(r => r.lv !== 'green').slice(0, 3).map(r => `${r.z.name}: ${(r.z.measures || [])[0] || ''}`.replace(/\s*\((Death review|608)\)/g, '')), ...(D.cl.length ? ['ตรวจสอบกลุ่มก้อนที่ระบบพบกับหน่วยบริการ (อาจลงรหัสโรคผิด)'] : []), ...(D.todo.length ? [`ติดตามหน่วยบริการ ${D.todo.length} แห่งให้ส่งรายงานภายใน 7 วัน`] : [])], tam: MS.slice(0, 2).map(r => ({ name: r.z.name, items: tamItems(S.dc, r.z.id) })).filter(t => t.items.length), cl: D.cl.map(c => ({ d: dName(c.d), sd: c.sd, n: c.cases })),
     todo: D.todo.map(o => ({ name: shortUnit(o.f.unit_name), t: o.s.t, lv: o.s.lv })), nF: D.F.length, miss: D.miss.length, late: D.late }; }
+  if (S.tpl === 'mysum' && base.my) base.url = 'ดูรายละเอียดของอำเภอ: ' + base.my.url;
   if (m.hasDds) {
     const G = districtSignals(m, d), wL = epiWeek(m.alertT, S.y - 543).week;
     base.dist = { name: dn, wL, w0: Math.max(1, wL - G.Wn + 1), Wn: G.Wn, provRec: G.provRec, provRate: G.provRate, rows: G.rows.map(r => ({ code: r.x.code, name: r.x.name, rec: r.rec, rt: r.rt || 0, st: dStatus(r) })) };

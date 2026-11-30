@@ -113,6 +113,7 @@ export async function loadAll() {
   out.ddcBase = await csv('baseline_ddc.csv');
   out.ddcDistrict = await csv('district_ddc.csv');
   out.tambonYear = await csv('tambon_year.csv');
+  out.tambonRecent = await csv('tambon_recent.csv');
   out.tambonName = Object.fromEntries((await csv('tambons.csv')).map(r => [r.subdistrict_code, r.subdistrict_name]));
   out.districtDeaths = await csv('district_deaths.csv');
   out.ageProvince = await csv('age_province.csv');
