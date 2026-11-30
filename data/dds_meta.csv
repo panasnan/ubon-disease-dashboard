@@ -1,9 +1,9 @@
 ﻿key,value
 year_be,2569
-cut_date,2026-11-16
-last_complete_week,46
-week_end,2026-11-14
-onset_min,2026-01-01
-onset_max,2026-11-23
-cases_used,53687
-mode,full
+cut_date,2026-11-30
+last_complete_week,48
+week_end,2026-11-28
+onset_min,2026-02-16
+onset_max,2026-11-30
+cases_used,7119
+mode,incremental
