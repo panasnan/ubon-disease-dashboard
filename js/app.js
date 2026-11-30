@@ -175,7 +175,7 @@ function header(m) {
   return `<header class="hero">
     <div><div class="eyebrow">${esc(DB.config.office)}</div><h1>สถานการณ์ 10 โรคที่ต้องเฝ้าระวัง</h1>
     <div class="sub">${esc(distName(S.dc))}${S.fac && facIndex().get(S.fac) ? ' • ' + esc(facIndex().get(S.fac).name) : ''} • ${esc(periodLabel(m))}</div></div>
-    <div class="asof">${m.has && m.week ? `<b>สัปดาห์ระบาดวิทยาที่ ${m.week.week}</b><span>${thDate(m.week.from)} – ${thDate(m.week.to)}</span><span>${m.source === 'summary' ? 'ข้อมูล ณ ' + thDate(m.cut, false) + ' • รายงานประจำสัปดาห์' : 'ยอดสะสมถึง ' + thDate(m.cut, false)}</span>${m.hasDds ? `<span class="ddsn" title="ตัวเลขรายอำเภอ/ตำบล/กราฟรายสัปดาห์มาจาก DDS ตามวันเริ่มป่วย อาจน้อยกว่าในระบบ DDS เล็กน้อย เพราะรายงานที่ส่งหลังวันตัดข้อมูลจะเข้ามาในรอบถัดไป">รายอำเภอและกราฟ: DDS ถึงสัปดาห์ที่ ${epiWeek(m.alertT, S.y - 543).week}</span>` : ''}${fresh > 7 ? `<span class="stale">${ico('alert', 14)} ข้อมูลเก่า ${fresh} วัน</span>` : ''}` : '<b>ยังไม่มีข้อมูลรายสัปดาห์</b>'}</div>
+    <div class="asof">${m.has && m.week ? `<b>สัปดาห์ระบาดวิทยาที่ ${m.week.week}</b><span>${thDate(m.week.from)} – ${thDate(m.week.to)}</span><span>${m.source === 'summary' ? 'ข้อมูล ณ ' + thDate(m.cut, false) + ' • รายงานประจำสัปดาห์' : 'นับตามวันเริ่มป่วย ถึงสิ้นสัปดาห์ที่ ' + m.week.week + ' (เสาร์ ' + thDate(m.cut) + ')'}</span>${m.hasDds && m.source === 'summary' ? `<span class="ddsn" title="ตัวเลขรายอำเภอ/ตำบล/กราฟรายสัปดาห์มาจาก DDS ตามวันเริ่มป่วย อาจน้อยกว่าในระบบ DDS เล็กน้อย เพราะรายงานที่ส่งหลังวันตัดข้อมูลจะเข้ามาในรอบถัดไป">รายอำเภอและกราฟ: นับตามวันเริ่มป่วย ถึงสิ้นสัปดาห์ที่ ${epiWeek(m.alertT, S.y - 543).week}</span>` : ''}${fresh > 7 ? `<span class="stale">${ico('alert', 14)} ข้อมูลเก่า ${fresh} วัน</span>` : ''}` : '<b>ยังไม่มีข้อมูลรายสัปดาห์</b>'}</div>
   </header>${S.demo ? '<div class="demo-banner">⚠ กำลังแสดง <b>ข้อมูลจำลอง</b> เพื่อทดลองระบบ — ห้ามใช้อ้างอิงหรือเผยแพร่</div>' : ''}`;
 }
 
@@ -207,9 +207,9 @@ function pageOverview() {
   <section class="ovmain">
     <div class="card"><div class="card-h"><h2>สถานการณ์ 10 โรค</h2>${srcBadge}</div>
       <div class="tbl-wrap"><table class="tbl ctbl"><thead><tr><th>โรค</th><th class="r">ผู้ป่วยปีนี้</th><th class="r">เสียชีวิต</th><th class="r">สัปดาห์นี้</th><th>12 สัปดาห์ล่าสุด</th><th>สถานะ</th></tr></thead><tbody>
-      ${k.map(r => `<tr class="${S.d === r.id ? 'sel' : ''}"><td><a href="#" class="pick-d" data-d="${r.id}">${esc(r.name)}</a></td><td class="r b">${fmt(r.cases)}</td><td class="r ${r.deaths ? 'red b' : 'muted'}">${fmt(r.deaths)}</td><td class="r">${r.weekDelta != null ? (r.weekDelta > 0 ? '+' + fmt(r.weekDelta) : '–') : fmt(r.weekCases)}</td><td>${m.hasDds ? sparkline(r.spark, COLORS.blue) : ''}</td><td>${plainChip(capLv(r))}</td></tr>`).join('')}
+      ${k.map(r => `<tr class="${S.d === r.id ? 'sel' : ''}"><td><a href="#" class="pick-d" data-d="${r.id}">${esc(r.name)}</a></td><td class="r b">${fmt(r.cases)}</td><td class="r ${r.deaths ? 'red b' : 'muted'}">${fmt(r.deaths)}</td><td class="r">${r.weekDelta != null ? (r.weekDelta > 0 ? '+' + fmt(r.weekDelta) : '–') : fmt(r.weekCases)}</td><td>${m.hasDds ? sparkline(r.spark, COLORS.blue) : ''}</td><td>${plainChip(m.dc !== 'ALL' ? dzLv(m, m.dc, r.id) : capLv(r))}</td></tr>`).join('')}
       </tbody><tfoot><tr><td>รวม 10 โรค</td><td class="r">${fmt(m.tot.c)}</td><td class="r">${fmt(m.tot.x)}</td><td class="r">${m.weekDelta != null ? '+' + fmt(m.weekDelta) : ''}</td><td></td><td></td></tr></tfoot></table></div>
-      <p class="note">สถานะ = 4 สัปดาห์ล่าสุดเทียบกับปีปกติ (ค่ากลาง 5 ปี) • คลิกชื่อโรคเพื่อดูรายละเอียด</p>
+      <p class="note">${m.dc !== 'ALL' ? 'สถานะรายอำเภอ = อัตราป่วย 4 สัปดาห์ล่าสุดเทียบกับทั้งจังหวัด และแนวโน้มเทียบ 4 สัปดาห์ก่อน (แบบเดียวกับหน้า "อำเภอของฉัน")' : 'สถานะ = 4 สัปดาห์ล่าสุดเทียบกับปีปกติ (ค่ากลาง 5 ปี)'} • คลิกชื่อโรคเพื่อดูรายละเอียด</p>
       <details class="more"><summary>ดูตารางเต็ม (อัตราป่วย, CFR, เทียบปีก่อน)</summary>    <div><p class="note hint">คลิกชื่อโรคเพื่อดูการ์ดรายโรคด้านบน</p>
       ${(() => { const pv = prevYearSummary(m); return pv ? `<p class="note">เทียบกับ ${esc(pv.label)}${pv.samePeriod ? '' : ' — ช่วงเวลาไม่เท่ากัน จึงไม่คำนวณร้อยละเปลี่ยนแปลง'}</p>` : ''; })()}
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>โรค</th>${prevYearSummary(m) ? `<th class="r prevcol">ป่วย ${PV.year}<small>${PV.ddc ? `สัปดาห์ที่ 1–${m.week?.week}` : ''}</small></th><th class="r prevcol">ตาย ${PV.year}<small>${PV.deathsFull ? 'ทั้งปี (กอง)' : ''}</small></th><th class="r prevcol">เทียบ ${PV.year}</th>` : ''}<th class="r">ป่วย</th><th class="r">ตาย</th><th class="r">ต่อแสน</th><th class="r">CFR%</th><th class="r">${sumSrc ? '+ สัปดาห์นี้' : 'เทียบปีก่อน'}</th><th>12 สัปดาห์</th><th>สถานะ</th></tr></thead><tbody>
@@ -383,7 +383,7 @@ function levelRow(m) {
     ${box('c2', 'เขตสุขภาพที่ 10', `สัปดาห์ที่ 1–${L.W} • กองระบาด`, agg('region').cum, P.population_region, agg('region'))}
     ${box('c3', 'จังหวัดอุบลราชธานี', `ข้อมูล ณ ${thDate(mp.cut)} • รายงานประจำสัปดาห์`, provC, mp.pop, agg('province'), ` • ตาย ${fmt(provX)} ราย${mp.weekDelta != null && S.d === 'ALL' ? ` • สัปดาห์นี้ +${fmt(mp.weekDelta)}` : ''}`)}
     ${m.dc !== 'ALL' ? (() => { const dr = m.per.filter(r => ids.includes(r.id)), c = dr.reduce((a, r) => a + r.cases, 0), x = dr.reduce((a, r) => a + r.deaths, 0), rt = rate(c, m.pop), prt = rate(provC, mp.pop), q = prt ? rt / prt : null;
-      return `<div class="lv-card c4"><div class="lv-t">${esc(distName(m.dc))}<small>DDS ถึง ${thDate(m.cut)}</small></div><div class="lv-v">${fmt(c)} <small>ราย</small></div><div class="lv-s">${fmt(rt, 2)} ต่อแสน ปชก. • ตาย ${fmt(x)} ราย</div><div class="lv-r">${q == null ? '' : `${plainChip(q >= 1.5 && c >= 10 ? 'red' : q >= 1.2 ? 'yellow' : 'green')} <span class="muted">${q >= 1.2 ? `ป่วยมากกว่าค่าเฉลี่ยจังหวัด ${fmt(q, 1)} เท่า` : 'ใกล้เคียงหรือต่ำกว่าค่าเฉลี่ยจังหวัด'}</span>`}</div></div>`; })() : ''}</div></section>`;
+      return `<div class="lv-card c4"><div class="lv-t">${esc(distName(m.dc))}<small>DDS • ป่วยถึงสิ้นสัปดาห์ที่ ${epiWeek(m.alertT, S.y - 543).week} (${thDate(epiWeek(m.alertT, S.y - 543).to)})</small></div><div class="lv-v">${fmt(c)} <small>ราย</small></div><div class="lv-s">${fmt(rt, 2)} ต่อแสน ปชก. • ตาย ${fmt(x)} ราย</div><div class="lv-r">${q == null ? '' : `${plainChip(q >= 1.5 && c >= 10 ? 'red' : q >= 1.2 ? 'yellow' : 'green')} <span class="muted">${q >= 1.2 ? `ป่วยมากกว่าค่าเฉลี่ยจังหวัด ${fmt(q, 1)} เท่า` : 'ใกล้เคียงหรือต่ำกว่าค่าเฉลี่ยจังหวัด'}</span>`}</div></div>`; })() : ''}</div></section>`;
 }
 const AGE_ORDER = ['0-4', '5-14', '15-24', '25-34', '35-44', '45-54', '55-64', '65+'];
 function ageCard() {
@@ -451,10 +451,24 @@ function diseaseChips(page) {
 }
 // ===== หน้าอำเภอของฉัน: สำหรับ สสอ./รพ./รพ.สต. (เปิดในมือถือ, ภาษาง่าย, 3 กล่อง) =====
 const MY_MIN = 10; // ผู้ป่วยขั้นต่ำก่อนเตือน "สูงกว่าปกติ" (กันเตือนเกินจริงในโรคที่ผู้ป่วยน้อย)
+// สถานะรายอำเภอ (เทียบอัตราป่วย 4 สัปดาห์กับทั้งจังหวัด + แนวโน้ม) — ใช้ตรรกะเดียวกับหน้า "อำเภอของฉัน"
+function dzLv(m, dc, id) {
+  if (!m.hasDds || !isFinite(m.alertT)) return null;
+  const x = DB.districts.find(o => o.code === dc); if (!x) return null;
+  const sumW = (d, from) => { let c = 0; for (let i = 0; i < 4; i++) c += cell(DB, from - i * 7 * DAY, id, d).c; return c; };
+  const rec = sumW(dc, m.alertT), prev = sumW(dc, m.alertT - 28 * DAY), p = sumW('ALL', m.alertT);
+  const rt = rate(rec, x.pop), prt = rate(p, DB.popTotal), rr = prt ? rt / prt : null, tr = prev >= 3 ? rec / prev : null;
+  return myStatus(rec, rr, tr)[0];
+}
 function myStatus(rec, rr, tr) {
   if (rec >= MY_MIN && ((rr != null && rr >= 1.5) || (tr != null && tr >= 1.5))) return ['red', 'สูงกว่าปกติ'];
   if (rec >= 5 && ((rr != null && rr >= 1.2) || (tr != null && tr >= 1.3))) return ['yellow', 'เฝ้าระวัง'];
   return ['green', 'ปกติ'];
+}
+function tamList(dc, d) {
+  const T = (DB.tambonYear || []).filter(x => +x.year_be === S.y && x.district_code === dc && x.disease_id === d).sort((a, b) => (b.cases === '<3' ? 0 : +b.cases) - (a.cases === '<3' ? 0 : +a.cases));
+  if (!T.length) return '<div class="my-tam muted">ยังไม่มีข้อมูลรายตำบล</div>';
+  return `<div class="my-tam"><div class="muted">ตำบลที่พบผู้ป่วย (สะสมปี ${S.y} จาก DDS)</div>${T.map(x => `<span class="tchip">${esc(x.subdistrict_code.endsWith('00') ? 'ไม่ระบุตำบล' : 'ต.' + (DB.tambonName?.[x.subdistrict_code] || 'รหัส ' + x.subdistrict_code.slice(-2)))} <b>${x.cases === '<3' ? '<3' : fmt(+x.cases)}</b></span>`).join('')}</div>`;
 }
 function pageMy() {
   const m = model('ALL');
@@ -474,25 +488,27 @@ function pageMy() {
     return { z, rec, prev, lv, tx, why, ser, rr };
   }).sort((a, b) => ({ red: 0, yellow: 1, green: 2 }[a.lv] - { red: 0, yellow: 1, green: 2 }[b.lv]) || b.rec - a.rec);
   const show = rows.filter(r => r.rec > 0 || r.lv !== 'green'), quiet = rows.filter(r => !show.includes(r));
+  const main = show.filter(r => r.lv !== 'green'), others = show.filter(r => r.lv === 'green');
   const nRed = rows.filter(r => r.lv === 'red').length, nY = rows.filter(r => r.lv === 'yellow').length;
   const cl = detectClusters(DB, m.alertT).filter(c => c.dc === x.code);
-  const F = (DB.facilities || []).filter(f => f.district_code === x.code), miss = F.filter(f => !+f.reported), per = F[0]?.period_label || '';
+  const F = (DB.facilities || []).filter(f => f.district_code === x.code), FS = F.map(f => ({ f, s: facState(f) })), todo = FS.filter(o => !o.s.ok).sort((a, b) => (a.s.lv === 'red' ? 0 : 1) - (b.s.lv === 'red' ? 0 : 1)), miss = F.filter(f => !+f.reported), late = todo.length - miss.length, per = F[0]?.period_label || '';
   const head = nRed ? `<b>${nRed} โรค</b> สูงกว่าปกติ ควรติดตาม` : nY ? `<b>${nY} โรค</b> ต้องเฝ้าระวัง` : 'สถานการณ์โดยรวมปกติ';
   return `<section class="my">
   <div class="my-head ${nRed ? 'red' : nY ? 'yellow' : 'green'}"><div class="my-eyebrow">อำเภอของฉัน • สัปดาห์ที่ ${w0}–${wL.week} (ถึง ${thDate(wL.to)})</div>
-    <h1>อำเภอ${esc(x.name)}</h1><p class="my-sum">${head}${cl.length ? ` • พบกลุ่มก้อน <b>${cl.length}</b> พื้นที่` : ''}${miss.length ? ` • ยังไม่ส่งรายงาน <b>${miss.length}</b> แห่ง` : ''}</p>
+    <h1>อำเภอ${esc(x.name)}</h1><p class="my-sum">${head}${cl.length ? ` • พบกลุ่มก้อน <b>${cl.length}</b> พื้นที่` : ''}${todo.length ? ` • หน่วยบริการต้องติดตาม <b>${todo.length}</b> แห่ง` : ''}</p>
     <p class="my-purpose">ใช้ดูสถานการณ์รายสัปดาห์ (อัปเดตทุกวันจันทร์) — หากพบผู้ป่วยผิดปกติวันนี้ ให้แจ้ง สสอ./สสจ. ทันที ไม่ต้องรอแดชบอร์ด</p>
-    <div class="my-act"><button class="btn sm" id="copylink">${ico('link', 15)} คัดลอกลิงก์อำเภอนี้</button><a href="#" class="btn ghost sm pick-dc" data-dc="ALL">เปลี่ยนอำเภอ</a></div></div>
+    <div class="my-act"><button class="btn sm" id="copylink">${ico('link', 15)} คัดลอกลิงก์อำเภอนี้</button><a href="#" class="btn ghost sm" data-page="info" data-itpl="situation">${ico('image', 15)} สร้างภาพ Info อำเภอนี้</a><a href="#" class="btn ghost sm pick-dc" data-dc="ALL">เปลี่ยนอำเภอ</a></div></div>
 
-  <div class="my-card"><h2>① โรคที่ต้องระวังสัปดาห์นี้</h2><p class="my-note">ผู้ป่วย 4 สัปดาห์ล่าสุดในอำเภอ • แท่ง = 8 สัปดาห์ (ขวาสุด = ล่าสุด)</p>
-    ${show.map(r => `<div class="my-row ${r.lv}"><span class="dot"></span><div class="my-main"><div class="my-t"><b>${esc(r.z.name)}</b><span class="my-st">${r.tx}</span></div><div class="my-why">${fmt(r.rec)} ราย${r.why ? ' • ' + r.why : ''}</div></div>${weekBars(r.ser, null, r.lv === 'red' ? '#D93025' : r.lv === 'yellow' ? '#D9A21B' : '#4F86DB', 92, 30)}</div>`).join('') || '<div class="my-ok">✓ ไม่พบผู้ป่วยใน 4 สัปดาห์ล่าสุด</div>'}
+  <div class="my-card"><h2>① โรคที่ต้องระวังสัปดาห์นี้</h2><p class="my-note">ผู้ป่วย 4 สัปดาห์ล่าสุดในอำเภอ • แท่ง = 8 สัปดาห์ (ขวาสุด = ล่าสุด) • กดที่โรคเพื่อดูรายตำบล</p>
+    ${main.map(r => `<details class="my-dz"><summary><div class="my-row ${r.lv}"><span class="dot"></span><div class="my-main"><div class="my-t"><b>${esc(r.z.name)}</b><span class="my-st">${r.tx}</span></div><div class="my-why">${fmt(r.rec)} ราย${r.why ? ' • ' + r.why : ''} <span class="my-more">ดูตำบล ▾</span></div></div>${weekBars(r.ser, null, r.lv === 'red' ? '#D93025' : r.lv === 'yellow' ? '#D9A21B' : '#4F86DB')}</div></summary>${tamList(x.code, r.z.id)}</details>`).join('') || '<div class="my-ok">✓ ไม่มีโรคที่ต้องเฝ้าระวังเป็นพิเศษ</div>'}
+    ${others.length ? `<p class="my-others"><b>โรคอื่นอยู่ในระดับปกติ:</b> ${others.map(r => `${esc(r.z.name)} ${fmt(r.rec)}`).join(' • ')} ราย</p>` : ''}
     ${quiet.length ? `<p class="my-note">ไม่พบผู้ป่วย: ${quiet.map(r => esc(r.z.name)).join(', ')}</p>` : ''}</div>
 
   <div class="my-card"><h2>② กลุ่มก้อนในอำเภอ</h2>
     ${cl.length ? cl.map(c => `<div class="my-row red"><span class="dot"></span><div class="my-main"><div class="my-t"><b>${esc(dName(c.d))}</b><span class="my-st">${c.cases} ราย</span></div><div class="my-why">${c.sd.startsWith('ไม่ระบุ') ? 'ตำบลเดียวกัน (ผู้ป่วยน้อย ไม่แสดงตำบล — ดูรายชื่อใน DDS)' : esc(c.sd)} • ${thDate(c.first)}–${thDate(c.last + 6 * DAY)}</div></div></div>`).join('') + '<p class="my-note">ควรสอบสวนเบื้องต้นและแจ้ง สสจ. ภายใน 24–48 ชม.</p>' : '<div class="my-ok">✓ ไม่พบกลุ่มก้อน</div>'}</div>
 
-  <div class="my-card"><h2>③ หน่วยบริการที่ยังไม่ส่งรายงาน</h2><p class="my-note">${F.length ? `ส่งแล้ว ${F.length - miss.length} จาก ${F.length} แห่ง • ${esc(per)}` : 'ยังไม่มีข้อมูลรายหน่วยบริการ'}</p>
-    ${F.length ? (miss.length ? `<ul class="my-miss">${miss.map(f => `<li>${esc(f.unit_name)}</li>`).join('')}</ul>` : '<div class="my-ok">✓ ส่งครบทุกแห่ง</div>') : ''}</div>
+  <div class="my-card"><h2>③ หน่วยบริการที่ต้องติดตาม</h2><p class="my-note">${F.length ? `${todo.length ? `ต้องติดตาม ${todo.length} แห่ง (ยังไม่ส่ง ${miss.length} • ส่งช้า ${late})` : 'ทำแล้วครบทุกแห่ง'} • ทั้งหมด ${F.length} แห่ง • ${esc(per)}` : 'ยังไม่มีข้อมูลรายหน่วยบริการ'}</p>
+    ${F.length ? (todo.length ? `<ul class="ulist">${todo.map(o => `<li class="lv-${o.s.lv}"><span>${esc(shortUnit(o.f.unit_name))}</span><span class="pchip ${o.s.lv}">${esc(o.s.t)}</span></li>`).join('')}</ul>` : '<div class="my-ok">✓ ทำแล้วครบทุกแห่ง</div>') + `<a href="#" class="my-link" data-page="units">ดูรายชื่อทั้ง ${F.length} แห่ง →</a>` : ''}</div>
 
   <p class="my-foot">ข้อมูลจาก DDS (รง.506) ตามวันเริ่มป่วย ถึงสัปดาห์ที่ ${wL.week} • อัปเดตทุกวันจันทร์ (ข้อมูล ณ ${asOf}) • ตัวเลขอาจน้อยกว่าในระบบ DDS เล็กน้อยเพราะรายงานที่ส่งหลังวันตัดข้อมูลจะเข้ามาในรอบถัดไป • "สูงกว่าปกติ" ใช้เมื่อมีผู้ป่วยอย่างน้อย ${MY_MIN} ราย<br><a href="#" data-page="district">ดูแผนที่และรายละเอียดเพิ่มเติม →</a></p>
   </section>`;
@@ -659,6 +675,7 @@ function pageUnits() {
   ${!F.length ? `<div class="notice">${ico('alert', 18)}<div><b>ยังไม่มีข้อมูลรายสถานพยาบาล</b> — Export ตารางจาก DDC Dashboard (หน้า 1 ความครอบคลุมและความทันเวลา) แล้วอัปเดตที่ศูนย์อัปเดตข้อมูล</div></div>` : ''}
   ${selStrip}
   ${DB.facilities.length ? unitPicker() : ''}
+  ${S.dc !== 'ALL' ? '<details class="card more2 umore"><summary>ดูตัวชี้วัดคุณภาพรายงานของอำเภอนี้ (ร้อยละการส่ง, ความทันเวลา, ตารางรายหน่วย)</summary>' : ''}
   <section class="kpis">
     ${(() => { const V = vMap(), ex = F.filter(f => vExcluded(V.get(f.unit_code)?.status)), rN = sum(F, 'reported') - sum(ex, 'reported'), tN = sum(F, 'total') - sum(ex, 'total');
       return kcard(1, 'ความครอบคลุมการส่งรายงาน', cov == null ? '–' : fmt(cov, 2) + '%', `ทางการ (DDC) ${fmt(sum(F, 'reported'))} / ${fmt(sum(F, 'total'))} แห่ง${ex.length ? `<br><b>ปรับตามผลตรวจสอบ ${fmt(rN / tN * 100, 2)}%</b> (${fmt(rN)} / ${fmt(tN)} • ตัดหน่วยที่ไม่มีอยู่จริง/ไม่ให้บริการ ${ex.length} แห่ง)` : ''}`, lvCov(cov), `ครอบคลุมตามที่กำหนด (ตั้งไว้ ${K.coverage_target}%)`); })()}
@@ -683,7 +700,7 @@ function pageUnits() {
   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>สถานพยาบาล</th><th>ประเภท</th><th>อำเภอ</th><th class="r">รายงาน</th><th class="r">ทันเวลา</th><th class="r">%</th><th>สถานะ</th></tr></thead><tbody>
   ${sorted.filter(f => ['red', 'orange'].includes(fStat(f)[0])).map(f => { const [lv, tx] = fStat(f); return `<tr class="${f.unit_code === S.fac ? 'sel' : ''}"><td class="b"><a href="#" data-fac="${esc(f.unit_code)}">${esc(f.unit_name)}</a><div class="en">${esc(f.unit_code)}</div></td><td>${esc(VSHORT[vgroup(f)] || f.unit_type)}</td><td>${esc(f.district_name)}</td><td class="r">${fmt(f.reports)}</td><td class="r">${fmt(f.timely)}</td><td class="r">${f.reports ? fmt(f.timely / f.reports * 100, 1) : '–'}</td><td><span class="chip ${lv}">${tx}</span></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty ok">ไม่มีสถานพยาบาลที่ต้องเร่งรัด/ติดตาม ✓</td></tr>'}</tbody></table></div>
   <details class="more"><summary>แสดงสถานพยาบาลที่ผ่านเกณฑ์ / ส่ง zero report (${sorted.filter(f => !['red', 'orange'].includes(fStat(f)[0])).length} แห่ง)</summary><div class="tbl-wrap"><table class="tbl"><tbody>
-  ${sorted.filter(f => !['red', 'orange'].includes(fStat(f)[0])).map(f => { const [lv, tx] = fStat(f); return `<tr><td>${esc(f.unit_name)} <span class="en">${esc(f.unit_code)}</span></td><td>${esc(VSHORT[vgroup(f)] || f.unit_type)}</td><td>${esc(f.district_name)}</td><td class="r">${fmt(f.reports)}</td><td class="r">${f.reports ? fmt(f.timely / f.reports * 100, 1) + '%' : '–'}</td><td><span class="chip ${lv}">${tx}</span></td></tr>`; }).join('')}</tbody></table></div></details></div>` : ''}`;
+  ${sorted.filter(f => !['red', 'orange'].includes(fStat(f)[0])).map(f => { const [lv, tx] = fStat(f); return `<tr><td>${esc(f.unit_name)} <span class="en">${esc(f.unit_code)}</span></td><td>${esc(VSHORT[vgroup(f)] || f.unit_type)}</td><td>${esc(f.district_name)}</td><td class="r">${fmt(f.reports)}</td><td class="r">${f.reports ? fmt(f.timely / f.reports * 100, 1) + '%' : '–'}</td><td><span class="chip ${lv}">${tx}</span></td></tr>`; }).join('')}</tbody></table></div></details></div>` : ''}${S.dc !== 'ALL' ? '</details>' : ''}`;
 }
 
 function pageQuality() {
@@ -807,22 +824,23 @@ function prevYearSummary(m) {
 function tambonLines(dc, d) {
   const T = (DB.tambonYear || []).filter(x => +x.year_be === S.y && x.district_code === dc && x.disease_id === d).sort((a, b) => (b.cases === '<3' ? 0 : +b.cases) - (a.cases === '<3' ? 0 : +a.cases));
   if (!T.length) return ['ยังไม่มีข้อมูลผู้ป่วยรายตำบลของอำเภอนี้'];
-  const nm = x => 'ต.' + (DB.tambonName?.[x.subdistrict_code] || ('รหัส ' + x.subdistrict_code.slice(-2)));
+  const nm = x => x.subdistrict_code.endsWith('00') ? 'ไม่ระบุตำบล' : 'ต.' + (DB.tambonName?.[x.subdistrict_code] || ('รหัส ' + x.subdistrict_code.slice(-2)));
   const top = T.slice(0, 8).map(x => `${nm(x)} ${x.cases === '<3' ? 'น้อยกว่า 3' : fmt(+x.cases)} ราย`);
   return T.length > 8 ? [...top, `และอีก ${T.length - 8} ตำบล`] : top;
 }
 function measureLines(m, r) {
+  const LV = x => m.dc && m.dc !== 'ALL' ? (dzLv(m, m.dc, x.id) || 'green') : capLv(x);
   const Z = id => DB.config.diseases.find(z => z.id === id) || { measures: [] };
   const clean = t => t.replace(/\s*\((Death review|608)\)/g, '');
   if (r) {
-    const lv = capLv(r), L = [];
+    const lv = LV(r), L = [];
     L.push(`สถานะ: ${PLAIN[lv]?.[0] || 'ยังประเมินไม่ได้'}${r.recent != null ? ` (4 สัปดาห์ล่าสุด ${fmt(r.recent)} ราย)` : ''}`);
     Z(r.id).measures.forEach(x => L.push(clean(x)));
     return L;
   }
   const pri = { red: 3, orange: 3, yellow: 2 };
-  const hot = m.per.filter(x => pri[capLv(x)]).sort((a, b) => pri[capLv(b)] - pri[capLv(a)] || (b.ratio || 0) - (a.ratio || 0));
-  const L = hot.slice(0, 2).map(x => `${x.name} (${PLAIN[capLv(x)][0]}): ${clean(Z(x.id).measures[0] || '')}`);
+  const hot = m.per.filter(x => pri[LV(x)]).sort((a, b) => pri[LV(b)] - pri[LV(a)] || (b.ratio || 0) - (a.ratio || 0));
+  const L = hot.slice(0, 2).map(x => `${x.name} (${PLAIN[LV(x)][0]}): ${clean(Z(x.id).measures[0] || '')}`);
   if (!hot.length) L.push('ทุกโรคอยู่ในระดับปกติ — คงการเฝ้าระวังและส่งรายงาน D506 ให้ครบทุกสัปดาห์');
   if (hot.length > 2) L.push(`ติดตามต่อ: ${hot.slice(2).map(x => x.name).join(', ')} (ดูมาตรการรายโรค)`);
   L.push('ทบทวนผู้เสียชีวิตทุกราย');
@@ -850,7 +868,7 @@ function infoModel(dc, d = S.d) {
     prev: pv, prevChange: pv && pv.samePeriod ? pctChange(m.tot.c, pv.rows.reduce((a, r) => a + (r?.cases || 0), 0)) : null, curLabel: `พ.ศ. ${S.y} (${thDate(m.from)} – ${thDate(m.asOfEnd)})`,
     office: DB.config.office, area: distName(dc), period: periodLabel(m), weekText: m.has ? `สัปดาห์ระบาดวิทยาที่ ${m.week.week}` : '',
     cases: m.tot.c, deaths: m.tot.x, change: m.change ?? (pv && pv.samePeriod ? pctChange(m.tot.c, pv.rows.reduce((a, r) => a + (r?.cases || 0), 0)) : null), weekDelta: m.weekDelta, changeNote: 'ไม่มีข้อมูลปีก่อน', demo: S.demo,
-    rows: m.per.map(r => ({ name: r.name, cases: r.cases, deaths: r.deaths, rate: r.rate, cfr: r.cfr, level: r.level })),
+    rows: m.per.map(r => ({ name: r.name, cases: r.cases, deaths: r.deaths, rate: r.rate, cfr: r.cfr, level: capLv(r) })),
     summary: r ? (dc !== 'ALL' ? tambonLines(dc, r.id) : []) : measureLines(m, null), boxTitle: r ? (dc !== 'ALL' ? `ตำบลที่พบผู้ป่วย${r.name} (สะสม พ.ศ. ${S.y})` : '') : 'มาตรการเฝ้าระวังสัปดาห์นี้', source: DB.config.source_text + (m.source === 'summary' ? ' • รายงานประจำสัปดาห์ สสจ.อุบลราชธานี' : ''), asOfText: m.has ? `ข้อมูล ณ ${thDate(m.cut, false)}${m.partialWeek ? ` (รวมวันในสัปดาห์ที่ ${m.partialWeek.week} ที่ยังไม่ครบ)` : ''}` : '', url: DB.config.dashboard_url, has: m.has
   };
 }
@@ -975,6 +993,7 @@ function applyData() {
 }
 
 async function render(o = {}) {
+  document.body.dataset.page = S.page;
   const y0 = window.scrollY;
   EPI.year = S.y - 543;
   writeHash(); shell();
@@ -1017,7 +1036,7 @@ function bind() {
     if (!t) return;
     if (t.id === 'menuBtn') { document.body.classList.toggle('nav-open'); return; }
     e.preventDefault();
-    if (t.dataset.page) { S.page = t.dataset.page; return render(); }
+    if (t.dataset.page) { if (t.dataset.itpl) { S.tpl = t.dataset.itpl; S.d = 'ALL'; } S.page = t.dataset.page; return render(); }
     if (t.dataset.yt) { if (S.yt !== t.dataset.yt) { S.yt = t.dataset.yt; S.wk = ''; S.y = S.yt === 'fiscal' ? currentFiscalBE(Date.now()) : new Date().getFullYear() + 543; } return render(); }
     if (t.classList.contains('pick-d2')) { S.d = t.dataset.d; render({ keep: true }); return; }
     if (t.classList.contains('pick-d')) { S.d = S.d === t.dataset.d ? 'ALL' : t.dataset.d; render({ keep: true }); document.querySelector('.dz-head, .kpis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

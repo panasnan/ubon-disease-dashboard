@@ -1,6 +1,7 @@
 // ===== Weekly infographic rendered on <canvas> (exports PNG without external libraries) =====
 import { fmt } from './data.js';
-import { LEVEL_COLOR, LEVEL_TEXT } from './charts.js';
+import { LEVEL_COLOR } from './charts.js';
+const PLAIN_T = { red: 'สูงกว่าปกติ', orange: 'สูงกว่าปกติ', yellow: 'เฝ้าระวัง', green: 'ปกติ' }, PLAIN_C = { red: '#D93025', orange: '#D93025', yellow: '#E0A800', green: '#16A477' };
 
 export const SIZES = { ppt: { w: 1920, h: 1080, label: 'PowerPoint 16:9 (1920×1080)', landscape: true }, social: { w: 1080, h: 1350, label: 'LINE / Facebook 1080×1350' }, a4: { w: 1240, h: 1754, label: 'A4 แนวตั้ง (150 dpi)' } };
 const F = (w, s, fam = 'Anuphan') => `${w} ${s}px ${fam}, Sarabun, Tahoma, sans-serif`;
@@ -69,7 +70,7 @@ async function drawLandscape(canvas, m) {
   const rx = 740, rw = 1120, ty = 222, th = 768; card(c, rx, ty, rw, th);
   if (m.prev) return drawCompareTable(c, m, rx, ty, rw, th), footer(c, m, W, H), canvas;
   const rows = m.rows, rh = (th - 84) / rows.length;
-  const X = { name: rx + 36, bar: rx + 340, cases: rx + 640, deaths: rx + 740, rate: rx + 880, cfr: rx + 975, st: rx + rw - 76 };
+  const X = { name: rx + 36, bar: rx + 300, cases: rx + 625, deaths: rx + 710, rate: rx + 845, cfr: rx + 935, st: rx + rw - 80 };
   c.font = F('700', 22); c.fillStyle = '#5B6B86';
   [['โรค', X.name, 'left'], ['ป่วย', X.cases, 'right'], ['ตาย', X.deaths, 'right'], ['ต่อแสน ปชก.', X.rate, 'right'], ['CFR %', X.cfr, 'right'], ['สถานะ', X.st, 'center']].forEach(([t, x, a]) => { c.textAlign = a; c.fillText(t, x, ty + 50); });
   const maxRate = Math.max(...rows.map(r => r.rate || 0), 1e-9);
@@ -81,8 +82,8 @@ async function drawLandscape(canvas, m) {
     c.textAlign = 'right'; c.font = F('700', 28); c.fillStyle = '#10234A'; c.fillText(fmt(r.cases), X.cases, mid);
     c.fillStyle = r.deaths ? '#E5484D' : '#10234A'; c.fillText(fmt(r.deaths), X.deaths, mid);
     c.fillStyle = '#10234A'; c.font = F('400', 25, 'Sarabun'); c.fillText(r.rate == null ? '–' : fmt(r.rate, 2), X.rate, mid); c.fillText(fmt(r.cfr, 2), X.cfr, mid);
-    c.fillStyle = LEVEL_COLOR[r.level] || '#94A3B8'; rr(c, X.st - 60, y + rh / 2 - 19, 120, 38, 19); c.fill();
-    c.fillStyle = r.level === 'yellow' ? '#10234A' : '#fff'; c.textAlign = 'center'; c.font = F('700', 20); c.fillText(LEVEL_TEXT[r.level] || '–', X.st, y + rh / 2 + 7);
+    c.fillStyle = PLAIN_C[r.level] || '#94A3B8'; rr(c, X.st - 66, y + rh / 2 - 19, 132, 38, 19); c.fill();
+    c.fillStyle = r.level === 'yellow' ? '#10234A' : '#fff'; c.textAlign = 'center'; c.font = F('700', 19); c.fillText(PLAIN_T[r.level] || '–', X.st, y + rh / 2 + 7);
   });
   c.textAlign = 'left';
   footer(c, m, W, H);
@@ -113,7 +114,7 @@ function drawCompareTable(c, m, rx, ty, rw, th) {
     const y = ty + hh + i * rh, mid = y + rh / 2 + 9, p = P.rows[i];
     if (i % 2 === 0) { c.fillStyle = '#F6F9FE'; c.fillRect(rx + 10, y, rw - 20, rh); }
     c.fillStyle = 'rgba(227,233,243,.55)'; c.fillRect(g1[0], y, g1[1] - g1[0], rh);
-    const lv = LEVEL_COLOR[r.level]; if (lv && r.level !== 'nobase' && r.level !== 'none') { c.fillStyle = lv; rr(c, rx + 12, y + 8, 6, rh - 16, 3); c.fill(); }
+    const lv = PLAIN_C[r.level]; if (lv) { c.fillStyle = lv; rr(c, rx + 12, y + 8, 6, rh - 16, 3); c.fill(); }
     c.textAlign = 'left'; c.fillStyle = '#10234A'; c.font = F('600', 26); c.fillText(`${i + 1}. ${r.name}`, X.name, mid);
     c.textAlign = 'right'; c.font = F('400', 24, 'Sarabun'); c.fillStyle = '#5B6B86';
     c.fillText(p ? fmt(p.cases) : '–', X.pc, mid); c.fillText(p ? (p.deaths ? fmt(p.deaths) : '-') : '–', X.pd, mid); c.fillText(p ? fmt(p.cfr, 2) : '–', X.pf, mid);
@@ -340,8 +341,8 @@ export async function drawInfographic(canvas, m, sizeKey = 'ppt', theme) {
     c.fillStyle = r.deaths ? '#E5484D' : '#10234A'; c.fillText(fmt(r.deaths), 610, mid);
     c.fillStyle = '#10234A'; c.font = F('400', 22, 'Sarabun'); c.fillText(r.rate == null ? '–' : fmt(r.rate, 2), 745, mid); c.fillText(fmt(r.cfr, 2), 850, mid);
     if (r.rate != null) { c.fillStyle = TH.bar + '59'; rr(c, 300, y + rh / 2 - 3, 140 * (r.rate / maxRate) + 3, 7, 3.5); c.fill(); }
-    const col = LEVEL_COLOR[r.level] || '#94A3B8'; c.fillStyle = col; rr(c, 892, y + rh / 2 - 17, 100, 34, 17); c.fill();
-    c.fillStyle = r.level === 'yellow' ? '#10234A' : '#fff'; c.textAlign = 'center'; c.font = F('700', 18); c.fillText(LEVEL_TEXT[r.level] || '–', 942, y + rh / 2 + 6);
+    const col = PLAIN_C[r.level] || '#94A3B8'; c.fillStyle = col; rr(c, 880, y + rh / 2 - 17, 124, 34, 17); c.fill();
+    c.fillStyle = r.level === 'yellow' ? '#10234A' : '#fff'; c.textAlign = 'center'; c.font = F('700', 17); c.fillText(PLAIN_T[r.level] || '–', 942, y + rh / 2 + 6);
   });
   c.textAlign = 'left';
 
