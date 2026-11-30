@@ -3,12 +3,12 @@ import { fmt } from './data.js';
 import { centroid } from './map.js';
 
 export const TEMPLATES = {
-  mysum: 'สรุปอำเภอ (ส่ง LINE)',
   situation: 'สถานการณ์ 10 โรค / การ์ดรายโรค',
   levels: 'เทียบประเทศ • เขต 10 • จังหวัด',
   district: 'แผนที่ + สถานะรายอำเภอ (รายโรค)',
   weekly: 'แนวโน้ม 25 อำเภอ (รายโรค)',
   dds: 'คุณภาพการรายงาน DDS รายอำเภอ',
+  mysum: 'สรุปภาพรวมรายอำเภอ',
 };
 export const THEMES = {
   navy: { label: 'น้ำเงิน (ค่าเริ่มต้น)', a: '#10234A', b: '#174EA6', acc: '#FFD27A', soft: '#F1F5FB', bar: '#2671F2' },
@@ -50,6 +50,9 @@ async function frame(canvas, m, size, title, sub) {
 function drawMysum(f, m) {
   const { c, W, land, top, bottom } = f, Y = m.my; if (!Y) return note(f, 'เลือก "พื้นที่" เป็นอำเภอ เพื่อสร้างภาพสรุปอำเภอ');
   const LC = { red: '#D93025', yellow: '#D9A21B', green: '#16A477' }, LB = { red: '#FDECEC', yellow: '#FFF6DB', green: '#E8F6EF' };
+  if (!land && Y.main.length >= 3) Y.tam = Y.tam.slice(0, 1);
+  if (!land && Y.cl.length && Y.main.length >= 3) Y.tam = [];
+  else if (!land && Y.cl.length) Y.tam = Y.tam.slice(0, 1);
   const X0 = 56, WW = W - 112; let x0 = X0, w = WW, y = top;
   // แถบสถานะ
   const sh = land ? 96 : 104; c.fillStyle = LC[Y.lv]; rr(c, X0, y, WW, sh, 18); c.fill();
@@ -59,8 +62,8 @@ function drawMysum(f, m) {
   const sec = (n, t, h) => { card(c, x0, y, w, h); c.fillStyle = '#10234A'; c.font = F('700', land ? 26 : 25); c.fillText(`${n}  ${t}`, x0 + 28, y + 44); const y0 = y + 64; y += h + 18; return y0; };
   const fitTxt = (t, mw) => { let s = t; while (s.length > 3 && c.measureText(s).width > mw) s = s.slice(0, -2) + '…'; return s.replace(/……$/, '…'); };
   // 1 โรค
-  const nMain = Math.min(Y.main.length, land ? 6 : 4), h1 = 64 + Math.max(1, nMain) * 70 + (Y.others.length ? 66 : 0) + 10;
-  let yy = sec('①', 'โรคที่ต้องระวังสัปดาห์นี้', land ? bottom - yTop : h1);
+  const nMain = Math.min(Y.main.length, land ? 6 : 4), tamH = Y.tam.length ? 44 + Y.tam.length * (land ? 112 : 74) : 0, h1 = 64 + Math.max(1, nMain) * 70 + (Y.others.length ? 66 : 0) + tamH + 10;
+  let yy = sec('①', Y.dsel ? `${Y.dsel} ในอำเภอ` : 'โรคที่ต้องระวังสัปดาห์นี้', land ? bottom - yTop : h1);
   if (!nMain) { c.fillStyle = '#16A477'; c.font = F('700', 22); c.fillText('✓ ไม่มีโรคที่ต้องเฝ้าระวังเป็นพิเศษ', x0 + 28, yy + 38); yy += 70; }
   Y.main.slice(0, nMain).forEach(r => {
     c.fillStyle = LC[r.lv]; c.beginPath(); c.arc(x0 + 40, yy + 24, 9, 0, 7); c.fill();
@@ -69,12 +72,19 @@ function drawMysum(f, m) {
     c.fillStyle = '#5B6B86'; c.font = F('400', 18, 'Sarabun'); c.fillText(fitTxt(`${fmt(r.rec)} ราย (4 สัปดาห์) • ${r.why}`, w - 300), x0 + 62, yy + 58);
     const mx = Math.max(1, ...r.ser), bw = 16, bx = x0 + w - 28 - r.ser.length * (bw + 5); r.ser.forEach((v, i) => { const bh = Math.max(v ? 3 : 0, 46 * v / mx); c.fillStyle = i === r.ser.length - 1 ? LC[r.lv] : LC[r.lv] + '88'; rr(c, bx + i * (bw + 5), yy + 58 - bh, bw, bh, 3); c.fill(); });
     yy += 70; });
+  if (Y.tam.length) { yy += 10; c.fillStyle = '#174EA6'; c.font = F('700', 20); c.fillText(`ตำบลที่พบผู้ป่วย (สะสมปี ${Y.year})`, x0 + 28, yy + 22); yy += 40;
+    Y.tam.forEach(t => { c.fillStyle = '#10234A'; c.font = F('700', 18); c.fillText(t.name, x0 + 28, yy + 18); let cx = x0 + 28, cy = yy + 30; const maxR = land ? 2 : 1, H = 32; let row = 0, shown = 0;
+      for (const it of t.items) { const tx = `${it.n} ${it.c}`; c.font = F('400', 17, 'Sarabun'); const tw = c.measureText(tx).width + 24; if (cx + tw > x0 + w - 28) { row++; cx = x0 + 28; cy += H + 6; } if (row >= maxR) break;
+        c.fillStyle = '#F1F5FB'; rr(c, cx, cy, tw, H, 16); c.fill(); c.fillStyle = '#10234A'; c.fillText(tx, cx + 12, cy + 22); cx += tw + 8; shown++; }
+      if (shown < t.items.length) { c.fillStyle = '#5B6B86'; c.font = F('400', 16, 'Sarabun'); c.textAlign = 'right'; c.fillText(`และอีก ${t.items.length - shown} ตำบล`, x0 + w - 28, yy + 18); c.textAlign = 'left'; }
+      yy += land ? 112 : 74; }); }
   if (Y.others.length) { c.fillStyle = '#F1F5FB'; rr(c, x0 + 24, yy + 4, w - 48, 52, 12); c.fill(); c.fillStyle = '#33415C'; c.font = F('400', 18, 'Sarabun'); c.fillText(fitTxt('โรคอื่นปกติ: ' + Y.others.join(' • ') + ' ราย', w - 90), x0 + 44, yy + 37); }
   // 2 กลุ่มก้อน
   if (land) { x0 = X0 + WW * 0.56 + 24; w = WW - WW * 0.56 - 24; y = yTop; }
-  const nCl = Math.min(Y.cl.length, 3), h2 = 64 + Math.max(1, nCl) * 44 + 8;
-  yy = sec('②', 'กลุ่มก้อนในอำเภอ', h2);
+  const nCl = Math.min(Y.cl.length, 3), h2 = 64 + Math.max(1, nCl) * 44 + (nCl ? 40 : 0) + 8;
+  yy = sec('②', nCl ? 'กลุ่มก้อนที่ระบบตรวจพบ (รอยืนยัน)' : 'กลุ่มก้อนในอำเภอ', h2);
   if (!nCl) { c.fillStyle = '#16A477'; c.font = F('700', 21); c.fillText('✓ ไม่พบกลุ่มก้อน', x0 + 28, yy + 30); }
+  if (nCl) { c.fillStyle = '#8A6500'; c.font = F('400', 16, 'Sarabun'); c.fillText(fitTxt('ตรวจจับอัตโนมัติ ยังไม่ยืนยัน — อาจเกิดจากลงรหัสโรคผิด ควรตรวจสอบกับหน่วยบริการ', w - 56), x0 + 28, yy + 30 + nCl * 44 + 4); }
   Y.cl.slice(0, nCl).forEach((k, i) => { c.fillStyle = '#D93025'; c.font = F('700', 21); c.fillText(`• ${k.d} ${k.n} ราย`, x0 + 28, yy + 30 + i * 44); c.fillStyle = '#5B6B86'; c.font = F('400', 18, 'Sarabun'); c.fillText(k.sd, x0 + (land ? 260 : 330), yy + 30 + i * 44); });
   // 3 หน่วยบริการ
   const room = bottom - y - 64 - 50 - (land ? 30 : 0), maxN = Math.max(1, Math.floor(room / 42)), list = Y.todo.slice(0, Y.todo.length > maxN ? maxN - 1 : maxN);
