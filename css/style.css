@@ -441,8 +441,8 @@ details.more2 { padding:14px 18px } details.more2 > summary { cursor:pointer; fo
 .my-others { margin:8px 0 0; padding:12px 16px; background:#F6F9FE; border-radius:12px; font-size:14.5px; line-height:1.7; color:#33415C }
 .my-link { display:inline-block; margin-top:8px; color:#1A56C4; font-weight:600; text-decoration:none }
 .my .ulist { grid-template-columns:1fr; margin:8px 0 0 }
-@media (max-width:600px){ body[data-page="my"] #topbar { display:none !important } }
-@media (max-width:600px){ body[data-page="my"] #main { padding-top:64px !important } }
+@media (max-width:600px){ body[data-pg="my"] #topbar { display:none !important } }
+@media (max-width:600px){ body[data-pg="my"] #main { padding-top:64px !important } }
 /* สรุปอำเภอในหน้าภาพรวม */
 .my.embed { max-width:none; margin:0 0 16px; display:grid; grid-template-columns:1.35fr 1fr; gap:16px; align-items:start }
 .my.embed > .my-head, .my.embed > .my-foot { grid-column:1 / -1 } .my.embed > .my-card:nth-child(2) { grid-row:span 2 }
