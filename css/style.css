@@ -443,3 +443,9 @@ details.more2 { padding:14px 18px } details.more2 > summary { cursor:pointer; fo
 .my .ulist { grid-template-columns:1fr; margin:8px 0 0 }
 @media (max-width:600px){ body[data-page="my"] #topbar { display:none !important } }
 @media (max-width:600px){ body[data-page="my"] #main { padding-top:64px !important } }
+/* สรุปอำเภอในหน้าภาพรวม */
+.my.embed { max-width:none; margin:0 0 16px; display:grid; grid-template-columns:1.35fr 1fr; gap:16px; align-items:start }
+.my.embed > .my-head, .my.embed > .my-foot { grid-column:1 / -1 } .my.embed > .my-card:nth-child(2) { grid-row:span 2 }
+.my.embed > .my-card, .my.embed > .my-head { margin:0 }
+@media (max-width:900px){ .my.embed { grid-template-columns:1fr } .my.embed > .my-card:nth-child(2) { grid-row:auto } }
+.hero + .my.embed { margin-top:16px }
