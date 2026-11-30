@@ -998,7 +998,7 @@ function applyData() {
 }
 
 async function render(o = {}) {
-  document.body.dataset.page = S.page;
+  document.body.dataset.pg = S.page;
   const y0 = window.scrollY;
   EPI.year = S.y - 543;
   writeHash(); shell();
