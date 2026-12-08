@@ -449,3 +449,7 @@ details.more2 { padding:14px 18px } details.more2 > summary { cursor:pointer; fo
 .my.embed > .my-card, .my.embed > .my-head { margin:0 }
 @media (max-width:900px){ .my.embed { grid-template-columns:1fr } .my.embed > .my-card:nth-child(2) { grid-row:auto } }
 .hero + .my.embed { margin-top:16px }
+.seg2 { display:inline-flex; background:#EEF2F8; border-radius:10px; padding:3px; gap:3px }
+.seg2 button { border:0; background:transparent; color:#4A5A75; padding:6px 12px; border-radius:8px; font:600 13px var(--f-head); cursor:pointer; min-height:32px }
+.seg2 button.on { background:#fff; color:#174EA6; box-shadow:0 1px 2px rgba(16,35,74,.12) }
+.sm-cap { margin:-8px 0 8px; font-size:13px }
