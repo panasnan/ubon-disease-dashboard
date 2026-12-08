@@ -146,7 +146,7 @@ function summaryLines(m) {
 function weekOpts() {
   const seen = new Set();
   for (const r of DB.rows) if (yearOf(r, S.yt) === S.y) seen.add(r.t);
-  return [...seen].sort((a, b) => b - a).map(t => { const v = ymd(t), e = epiWeek(t), part = isFinite(DB.dataEnd) && e.to > DB.dataEnd; return `<option value="${v}" ${S.wk === v ? 'selected' : ''}>สัปดาห์ที่ ${e.week} (${thDate(e.from)}–${thDate(e.to)})${part ? ' • ยังไม่ครบ' : ''}</option>`; }).join('');
+  return [...seen].sort((a, b) => b - a).map(t => { const v = ymd(t), e = epiWeek(t), part = isFinite(DB.dataEnd) && e.to > DB.dataEnd; return `<option value="${v}" ${S.wk === v ? 'selected' : ''}>ทั้งปี ถึงสัปดาห์ที่ ${e.week} (${thDate(e.from)}–${thDate(e.to)})${part ? ' • ยังไม่ครบ' : ''}</option>`; }).join('');
 }
 
 // ---------- layout ----------
@@ -159,7 +159,7 @@ function shell() {
     <div class="tb-group"><span class="tb-lbl" title="ตัวกรองข้อมูล">${ico('filter', 16)}</span>
       <span class="tb-lbl">ปี</span>
       <select id="fy" aria-label="ปี">${yOpts}</select>
-      <select id="fwk" aria-label="ถึงสัปดาห์"><option value="">สัปดาห์ล่าสุด</option>${weekOpts()}</select></div>
+      <select id="fwk" aria-label="ถึงสัปดาห์"><option value="">ทั้งปี ถึงสัปดาห์ล่าสุด</option>${weekOpts()}</select></div>
     <div class="tb-group"><select id="fdc" aria-label="อำเภอ"><option value="ALL">ทั้งจังหวัด (25 อำเภอ)</option>${[...new Set(DB.districts.map(d => d.zone))].map(z => `${z ? `<optgroup label="${esc(z)}">` : ''}${DB.districts.filter(d => d.zone === z).map(d => `<option value="${d.code}" ${S.dc === d.code ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}${z ? '</optgroup>' : ''}`).join('')}</select></div>
     <div class="tb-group"><select id="fd" aria-label="โรค"><option value="ALL">รวม 10 โรค</option>${DB.config.diseases.map(d => `<option value="${d.id}" ${S.d === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
     <div class="tb-group grow">${S.fac && facIndex().get(S.fac) ? `<span class="fac-chip"><button data-fac="${esc(S.fac)}" title="ดูรายละเอียด">${ico('unit', 15)} ${esc(S.fac)} ${esc(facIndex().get(S.fac).name || '')}</button><button id="facx" title="ยกเลิกการเลือกสถานพยาบาล" aria-label="ยกเลิก">${ico('close', 14)}</button></span>` : ''}<div class="search">${ico('search', 16)}<input id="q" type="search" autocomplete="off" placeholder="${S.fac ? 'เปลี่ยนสถานพยาบาล…' : 'ค้นหาสถานพยาบาล: รหัส 5 หลัก หรือชื่อ'}" aria-label="ค้นหาสถานพยาบาล"></div></div>
@@ -236,7 +236,7 @@ function weekSeries(m, id, dc, n = 12) {
   });
 }
 function miniBars(ser, color) {
-  const W = 560, H = 190, pl = 30, pb = 26, pt = 18, n = ser.length, bw = (W - pl - 8) / n;
+  const W = 560, H = 190, pl = 40, pb = 26, pt = 18, n = ser.length, bw = (W - pl - 8) / n, dense = n > 16;
   const max = Math.max(1, ...ser.map(s => Math.max(s.c, s.base ?? 0))) * 1.12;
   const y = v => pt + (H - pt - pb) * (1 - v / max);
   const ticks = [0, Math.round(max / 2), Math.round(max / 1.12)];
@@ -245,8 +245,8 @@ function miniBars(ser, color) {
   return `<svg class="minibars" viewBox="0 0 ${W} ${H}" role="img" aria-label="ผู้ป่วยรายสัปดาห์ ${n} สัปดาห์ล่าสุด">
     ${ticks.map(v => `<line x1="${pl}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" stroke="#E3E9F3"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6B7A90">${fmt(v)}</text>`).join('')}
     ${ser.map((s, i) => { const x = pl + i * bw + bw * 0.16, w = bw * 0.68; return `<rect x="${x.toFixed(1)}" y="${y(s.c).toFixed(1)}" width="${w.toFixed(1)}" height="${(H - pb - y(s.c)).toFixed(1)}" rx="4" fill="${color}" opacity="${s.prov ? 0.45 : 0.9}"><title>สัปดาห์ที่ ${s.wk}: ${fmt(s.c)} ราย${s.base != null ? ` • มัธยฐาน ${fmt(s.base)}` : ''}${s.prov ? ' (ข้อมูลเบื้องต้น)' : ''}</title></rect>
-      <text x="${(x + w / 2).toFixed(1)}" y="${(y(s.c) - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#10234A">${s.c ? fmt(s.c) : ''}</text>
-      <text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6B7A90">${s.wk}</text>`; }).join('')}
+      <text x="${(x + w / 2).toFixed(1)}" y="${(y(s.c) - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#10234A">${s.c && !dense ? fmt(s.c) : ''}</text>
+      <text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6B7A90">${!dense || s.wk % 4 === 1 || i === n - 1 ? s.wk : ''}</text>`; }).join('')}
     ${hasBase ? `<polyline points="${basePts}" fill="none" stroke="#F3A72F" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
   </svg>
   <div class="mini-leg"><span><i style="background:${color}"></i>ผู้ป่วย (ตามวันเริ่มป่วย)</span><span><i style="background:${color};opacity:.45"></i>${DB.config.provisional_weeks ?? 2} สัปดาห์ล่าสุด = ข้อมูลเบื้องต้น</span>${hasBase ? '<span><i class="dash"></i>มัธยฐาน 5 ปี</span>' : '<span class="muted">ยังไม่มีมัธยฐาน 5 ปีของโรคนี้</span>'}<span class="muted">ตัวเลขใต้แท่ง = สัปดาห์ระบาดวิทยา</span></div>`;
@@ -272,19 +272,20 @@ function diseaseBlock(m, r, i, PV) {
   const rank = [...m.per].filter(x => x.rate != null).sort((a, b) => b.rate - a.rate).findIndex(x => x.id === r.id) + 1;
   const prov = m.dc !== 'ALL' ? model('ALL').per.find(x => x.id === r.id) : null;
   const color = LEVEL_COLOR[r.level] && r.level !== 'green' ? LEVEL_COLOR[r.level] : COLORS.blue;
-  const ser = m.hasDds ? weekSeries(m, r.id, m.dc) : [];
+  const nAll = m.hasDds ? epiWeek(m.alertT, S.y - 543).week : 12, span = S.span === 'all' ? Math.max(12, nAll) : 12;
+  const ser = m.hasDds ? weekSeries(m, r.id, m.dc, span) : [];
   const dist = m.dc === 'ALL' && m.hasDds ? districtRates(m, r.id) : [];
   return `<section class="dz-head"><div><span class="eyebrow">การ์ดรายโรค</span><h2>${esc(r.name)} <small>${esc(r.en || '')}${z?.codes506 ? ` • รหัส 506: ${esc([].concat(z.codes506).join(', '))}` : ''}</small></h2></div>
     <div class="dz-act"><a href="#" class="btn ghost sm" data-page="trend">${ico('trend', 15)} ดูแนวโน้มทั้งปี</a><a href="#" class="btn ghost sm" data-page="district">${ico('map', 15)} ดูรายอำเภอ</a><button class="btn sm" id="dall">${ico('close', 14)} กลับเป็นรวม 10 โรค</button></div></section>
   <section class="kpis">
-    <div class="kpi"><div class="k-t">ผู้ป่วยสะสม</div><div class="k-v blue">${fmt(r.cases)}</div><div class="k-s">${pvTxt ? `${esc(pvTxt)}${ch != null && (PV?.samePeriod || !pv) ? ` <span class="trend ${ch > 0 ? 'up' : 'dn'}">${ico(ch > 0 ? 'up' : 'down', 14)} ${fmt(Math.abs(ch), 1)}%</span>` : ''}` : ch != null ? `<span class="trend ${ch > 0 ? 'up' : 'dn'}">${ico(ch > 0 ? 'up' : 'down', 14)} ${fmt(Math.abs(ch), 1)}%</span> เทียบช่วงเดียวกันปีก่อน (${fmt(r.prev)})` : '<span class="muted">ไม่มีข้อมูลปีก่อน</span>'}</div></div>
+    <div class="kpi"><div class="k-t">ผู้ป่วยสะสมทั้งปี</div><div class="k-v blue">${fmt(r.cases)}</div><div class="k-s">${pvTxt ? `${esc(pvTxt)}${ch != null && (PV?.samePeriod || !pv) ? ` <span class="trend ${ch > 0 ? 'up' : 'dn'}">${ico(ch > 0 ? 'up' : 'down', 14)} ${fmt(Math.abs(ch), 1)}%</span>` : ''}` : ch != null ? `<span class="trend ${ch > 0 ? 'up' : 'dn'}">${ico(ch > 0 ? 'up' : 'down', 14)} ${fmt(Math.abs(ch), 1)}%</span> เทียบช่วงเดียวกันปีก่อน (${fmt(r.prev)})` : `<span class="muted">${m.has ? `${thDate(m.from)} – ${thDate(m.asOfEnd)}` : ''}</span>`}</div></div>
     <div class="kpi"><div class="k-t">ผู้ป่วยใหม่ สัปดาห์ที่ ${m.week?.week ?? '–'}</div><div class="k-v navy">${nw.v == null ? '–' : (nw.v > 0 ? '+' : '') + fmt(nw.v)}</div><div class="k-s">${esc(nw.how)}</div></div>
     <div class="kpi"><div class="k-t">ผู้เสียชีวิต / CFR</div><div class="k-v ${r.deaths ? 'red' : 'green'}">${fmt(r.deaths)} <small>ราย</small></div><div class="k-s">CFR ${fmt(r.cfr, 2)}%${pv && pv.deaths != null ? ` • ${PV.year}: ${fmt(pv.deaths)} ราย (CFR ${fmt(pv.cfr, 2)}%)` : ''}${r.pending ? `<br><span class="chip orange">รอคีย์ใน DDS ${r.pending} ราย</span>` : ''}</div></div>
     <div class="kpi"><div class="k-t">อัตราป่วยต่อแสน ปชก.</div><div class="k-v navy">${r.rate == null ? '–' : fmt(r.rate, 2)}</div><div class="k-s">${prov ? `ทั้งจังหวัด ${prov.rate == null ? '–' : fmt(prov.rate, 2)} ต่อแสน` : rank ? `สูงเป็นอันดับ ${rank} จาก 10 โรค` : ''}</div></div>
     <div class="kpi"><div class="k-t">สถานะ (${A.window_weeks} สัปดาห์ล่าสุด)</div><div class="k-v sm" style="color:${LEVEL_COLOR[r.level] || 'var(--navy)'}">${LEVEL_TEXT[r.level] || '–'}</div><div class="k-s">${fmt(r.recent ?? 0)} ราย${r.base != null ? ` เทียบมัธยฐาน ${fmt(r.base)} ราย${r.ratio != null && isFinite(r.ratio) ? ` = ${fmt(r.ratio, 1)} เท่า` : ''}` : ' • ยังไม่มีค่ามัธยฐาน 5 ปี'}<br><span class="muted">${m.hasDds ? (w => `สัปดาห์ที่ ${Math.max(1, w - A.window_weeks + 1)}–${w} (DDS)`)(epiWeek(m.alertT, S.y - 543).week) : ''}</span></div></div>
   </section>
   ${m.hasDds ? `<section class="grid2 even">
-    <div class="card"><div class="card-h"><h2>ผู้ป่วยรายสัปดาห์ 12 สัปดาห์ล่าสุด</h2><span class="muted">ถึงสัปดาห์ที่ ${m.week.week} (สัปดาห์ที่ครบ)</span></div>${miniBars(ser, color)}
+    <div class="card"><div class="card-h"><h2>ผู้ป่วยรายสัปดาห์${S.span === 'all' ? ' ทั้งปี' : ' 12 สัปดาห์ล่าสุด'}</h2><span class="seg2"><button class="${S.span !== 'all' ? 'on' : ''}" data-span="12">12 สัปดาห์</button><button class="${S.span === 'all' ? 'on' : ''}" data-span="all">ทั้งปี</button></span></div><p class="muted sm-cap">ถึงสัปดาห์ที่ ${m.week.week} (สัปดาห์ที่ครบ)</p>${miniBars(ser, color)}
       ${m.partialWeek ? `<p class="note">สัปดาห์ที่ ${m.partialWeek.week} ยังไม่ครบ (ถึง ${thDate(m.cut)}) จึงยังไม่แสดงในกราฟ แต่นับรวมในยอดสะสมแล้ว</p>` : ''}</div>
     ${dist.length ? `<div class="card"><div class="card-h"><h2>อัตราป่วยรายอำเภอ (10 อันดับ)</h2><span class="src">DDS รายเคส</span></div>${hbars([...dist].sort((a, b) => (b.rt || 0) - (a.rt || 0)).slice(0, 10).map(o => ({ label: o.x.name, value: o.rt, color: LEVEL_COLOR[o.a.level] && o.a.level !== 'nobase' ? LEVEL_COLOR[o.a.level] : COLORS.blue })), { unit: 'ต่อแสน' })}
       <p class="note">ผู้ป่วยมากที่สุด: ${[...dist].sort((a, b) => b.c - a.c).slice(0, 3).map(o => `${esc(o.x.name)} ${fmt(o.c)} ราย`).join(' • ')}${dist.some(o => o.dd) ? ` • เสียชีวิต: ${dist.filter(o => o.dd).map(o => `${esc(o.x.name)} ${o.dd}`).join(', ')}` : ''}</p></div>`
@@ -1047,7 +1048,7 @@ function bind() {
   });
   document.addEventListener('click', async e => {
     const tb = e.target.closest('[data-tpl]'); if (tb) { e.preventDefault(); S.tpl = tb.dataset.tpl; render({ keep: true }); return; }
-    const t = e.target.closest('[data-page],[data-yt],.go-trend,.pick-d,.pick-d2,#dall,.pick-dc,[data-dc],#copylink,#copysum,#copyimg,#dl,#dlall,#menuBtn');
+    const t = e.target.closest('[data-page],[data-yt],.go-trend,.pick-d,.pick-d2,#dall,.pick-dc,[data-dc],#copylink,#copysum,#copyimg,#dl,#dlall,#menuBtn,[data-span]');
     if (!t) return;
     if (t.id === 'menuBtn') { document.body.classList.toggle('nav-open'); return; }
     e.preventDefault();
@@ -1055,6 +1056,7 @@ function bind() {
     if (t.dataset.yt) { if (S.yt !== t.dataset.yt) { S.yt = t.dataset.yt; S.wk = ''; S.y = S.yt === 'fiscal' ? currentFiscalBE(Date.now()) : new Date().getFullYear() + 543; } return render(); }
     if (t.classList.contains('pick-d2')) { S.d = t.dataset.d; render({ keep: true }); return; }
     if (t.classList.contains('pick-d')) { S.d = S.d === t.dataset.d ? 'ALL' : t.dataset.d; render({ keep: true }); document.querySelector('.dz-head, .kpis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (t.dataset.span) { S.span = t.dataset.span; return render({ keep: true }); }
     if (t.id === 'dall') { S.d = 'ALL'; return render({ keep: true }); }
     if (t.classList.contains('go-trend')) { S.d = t.dataset.d; S.page = 'trend'; return render(); }
     if (t.dataset.dc !== undefined && t.dataset.dc) { S.dc = S.dc === t.dataset.dc ? 'ALL' : t.dataset.dc; S.fac = ''; return render(); }
