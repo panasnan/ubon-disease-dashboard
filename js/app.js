@@ -823,7 +823,7 @@ function prevYearSummary(m) {
   const lbl = DB.summary.find(x => x.date_to === pick && +x.year_be === py)?.period_label || `พ.ศ. ${py}`;
   // ช่วงเดียวกันจากข้อมูลรายสัปดาห์ของกองระบาด (ยอดป่วย) — ใช้เมื่อปีก่อนมีแต่ยอดทั้งปี
   const W = m.week?.week, col = 'y' + py;
-  if (pick.slice(5) !== cutMD && W && DB.ddcBase?.length && col in DB.ddcBase[0]) {
+  if (S.pv === 'same' && pick.slice(5) !== cutMD && W && DB.ddcBase?.length && col in DB.ddcBase[0]) {
     // ยอดตายปีก่อน: ยึดแดชบอร์ดกองระบาด (ยอดทั้งปี — ไฟล์รายสัปดาห์ของกองไม่มียอดตาย)
     const full = DB.config.diseases.map(d => DB.summary.find(x => +x.year_be === py && x.date_to === dates[dates.length - 1] && x.disease_id === d.id));
     const same = DB.config.diseases.map((d, i) => { const c = DB.ddcBase.filter(b => b.level === 'province' && b.disease_id === d.id && +b.epi_week <= W).reduce((a, b) => a + (+b[col] || 0), 0); const x = full[i] ? +full[i].deaths : null; return { cases: c, deaths: x, fullCases: full[i] ? +full[i].cases : null, cfr: x != null && full[i] && +full[i].cases ? x / +full[i].cases * 100 : null }; });
@@ -893,6 +893,7 @@ function pageInfo() {
     <div class="info-opts">
       ${needD ? `<label>โรค<select id="fd2"><option value="ALL">รวม 10 โรค</option>${DB.config.diseases.map(d => `<option value="${d.id}" ${S.d === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>` : ''}
       ${needDc ? `<label>พื้นที่<select id="fdc2"><option value="ALL">ทั้งจังหวัด</option>${DB.districts.map(d => `<option value="${d.code}" ${S.dc === d.code ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>` : ''}
+      ${S.tpl === 'situation' && S.d === 'ALL' && S.dc === 'ALL' ? `<label>เทียบปีก่อน<select id="ipv"><option value="full" ${S.pv !== 'same' ? 'selected' : ''}>พ.ศ. ${S.y - 1} ทั้งปี</option><option value="same" ${S.pv === 'same' ? 'selected' : ''}>ช่วงเดียวกัน (สัปดาห์ 1–ล่าสุด)</option></select></label>` : ''}
       ${true ? `<label>โทนสี<select id="ithm">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${S.theme === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>` : ''}
       <label>ขนาด<select id="isize">${Object.entries(SIZES).filter(([k]) => S.tpl === 'situation' || k !== 'a4').map(([k, v]) => `<option value="${k}" ${S.size === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
       <div class="info-btns"><button class="btn" id="copyimg">${ico('image', 16)} คัดลอกภาพ</button><button class="btn ghost" id="dl">${ico('down', 16)} PNG</button>${needDc ? `<button class="btn ghost" id="dlall">${ico('down', 16)} ครบ 25 อำเภอ</button>` : ''}</div>
@@ -1081,7 +1082,7 @@ function bind() {
     if (id === 'fy') { S.y = +e.target.value; S.wk = ''; } else if (id === 'fwk') S.wk = e.target.value;
     else if (id === 'fdc') { S.dc = e.target.value; if (S.fac && facIndex().get(S.fac)?.dc !== S.dc) S.fac = ''; } else if (id === 'fd' || id === 'fd2') S.d = e.target.value;
     else if (id === 'fdemo') { S.demo = e.target.checked; applyData(); }
-    else if (id === 'isize') S.size = e.target.value; else if (id === 'ithm') S.theme = e.target.value; else if (id === 'fdc2') S.dc = e.target.value; else if (id === 'srcsel') S.src = e.target.value; else return; // #q (search) ignored
+    else if (id === 'isize') S.size = e.target.value; else if (id === 'ithm') S.theme = e.target.value; else if (id === 'ipv') S.pv = e.target.value; else if (id === 'fdc2') S.dc = e.target.value; else if (id === 'srcsel') S.src = e.target.value; else return; // #q (search) ignored
     render({ keep: true });
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.tile')) e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
