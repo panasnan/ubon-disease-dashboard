@@ -1,6 +1,5 @@
 ﻿year_be,disease_id,district_code,subdistrict_code,week_from,week_to,cases
-2569,foodpoison,3401,340116,49,49,5
-2569,foodpoison,3405,340507,49,49,5
-2569,hfmd,3420,342001,48,49,5
-2569,hfmd,3408,340801,48,49,5
-2569,lepto,3414,,46,49,2
+2569,hfmd,3408,340801,49,50,7
+2569,melioid,3424,,47,50,2
+2569,melioid,3405,,47,50,2
+2569,melioid,3415,,47,50,2
